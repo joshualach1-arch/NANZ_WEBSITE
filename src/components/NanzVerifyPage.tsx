@@ -24,6 +24,7 @@ export default function NanzVerifyPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [nickname, setNickname] = useState('');
+  const [discordGuildId, setDiscordGuildId] = useState('');
   const params = new URLSearchParams(window.location.search);
   const step = params.get('step');
   const sessionId = params.get('sid');
@@ -56,6 +57,7 @@ export default function NanzVerifyPage() {
           const result = await call('session_status', { session_id: sessionId });
           if (!alive) return;
           setSession(result.session as VerifySession);
+          setDiscordGuildId(String(result.guild_id ?? ''));
           setPhase('confirm');
         } catch (e) {
           if (!alive) return;
@@ -169,7 +171,7 @@ export default function NanzVerifyPage() {
           <p>Your Roblox identity is now linked to your Discord account. Your NANZ verification role has been synchronized.</p>
           <div className="nl-server"><img src="/image.png" alt="NANZ"/><div><b>NANZ | CLAN BATTLES</b><small>Verified member</small></div><CheckCircle2 size={20}/></div>
           {nickname && <div className="nl-nickname">Your server nickname: <b>{nickname}</b></div>}
-          <a className="nl-primary" href="https://discord.com/channels/@me">Return to Discord <ArrowRight/></a>
+          <a className="nl-primary" href={discordGuildId ? `https://discord.com/channels/${discordGuildId}` : "https://discord.com/channels/@me"}>Return to NANZ Discord <ArrowRight/></a>
         </div>}
 
         {phase === 'error' && <div className="nl-content">
