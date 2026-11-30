@@ -6,6 +6,8 @@ type Phase = 'loading' | 'discord' | 'roblox' | 'confirm' | 'success' | 'error';
 type VerifySession = {
   id: string;
   discord_username: string;
+  discord_display_name: string | null;
+  discord_avatar_url: string | null;
   roblox_user_id: number | null;
   roblox_username: string | null;
   roblox_display_name: string | null;
@@ -96,6 +98,33 @@ export default function NanzVerifyPage() {
     }
   };
 
+  const changeRoblox = async () => {
+    if (!sessionId) return;
+    setBusy(true); setError('');
+    try {
+      const result = await call('begin_roblox', { session_id: sessionId });
+      window.location.assign(result.authorization_url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not change Roblox account.');
+      setBusy(false);
+    }
+  };
+
+  const changeDiscord = async () => {
+    setBusy(true); setError('');
+    try {
+      await supabase.auth.signOut();
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: 'discord',
+        options: { redirectTo: `${window.location.origin}/verify?step=roblox`, scopes: 'identify' },
+      });
+      if (signInError) throw signInError;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not change Discord account.');
+      setBusy(false);
+    }
+  };
+
   const confirm = async () => {
     if (!sessionId) return;
     setBusy(true); setError('');
@@ -160,7 +189,11 @@ export default function NanzVerifyPage() {
             <div>{session.roblox_avatar_url ? <img src={session.roblox_avatar_url} alt="Roblox avatar"/> : <Gamepad2/>}</div>
             <section><small>ROBLOX ACCOUNT</small><b>{session.roblox_display_name} (@{session.roblox_username})</b><span>ID {session.roblox_user_id}</span></section>
           </div>
-          <div className="nl-linked discord"><div><MessageCircle/></div><section><small>DISCORD ACCOUNT</small><b>{session.discord_username}</b><span>Authenticated through Discord OAuth</span></section></div>
+          <div className="nl-linked discord"><div>{session.discord_avatar_url ? <img src={session.discord_avatar_url} alt="Discord avatar"/> : <MessageCircle/>}</div><section><small>DISCORD ACCOUNT</small><b>{session.discord_display_name || session.discord_username} (@{session.discord_username})</b><span>Authenticated through Discord OAuth</span></section></div>
+          <div className="nl-account-actions">
+            <button type="button" onClick={changeDiscord} disabled={busy}>Change Discord Account</button>
+            <button type="button" onClick={changeRoblox} disabled={busy}>Change Roblox Account</button>
+          </div>
           <button className="nl-primary" onClick={confirm} disabled={busy}>{busy ? <Loader2 className="spin"/> : <ShieldCheck/>} Confirm & Verify NANZ</button>
         </div>}
 
