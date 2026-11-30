@@ -236,6 +236,37 @@ Deno.serve(async (req: Request) => {
 
     const identity = await authenticatedUser(req);
 
+    if (action === "my_link" || action === "unlink") {
+      const { data: link, error: linkError } = await db.from("nanz_identity_links").select(
+        "id, discord_user_id, discord_username, discord_display_name, discord_avatar_url, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, identity_status, discord_role_synced, discord_nickname_synced, last_sync_error, linked_at, updated_at"
+      ).eq("discord_user_id", identity.discordId).maybeSingle();
+      if (linkError) return json({ error: "identity_lookup_failed", detail: linkError.message }, 500);
+      if (action === "my_link") return json({ linked: Boolean(link && link.identity_status === "verified"), link: link ?? null });
+      if (!link) return json({ error: "identity_link_not_found" }, 404);
+      const guildId = Deno.env.get("NANZ_DISCORD_GUILD_ID");
+      const roleId = Deno.env.get("NANZ_LINK_VERIFIED_ROLE_ID");
+      if (!guildId || !roleId) return json({ error: "nanz_discord_target_not_configured" }, 503);
+      try {
+        const member = await discordRequest(`/guilds/${guildId}/members/${identity.discordId}`, "GET");
+        const roles: string[] = Array.isArray(member.roles) ? member.roles.filter((role: string) => role !== roleId) : [];
+        await discordRequest(`/guilds/${guildId}/members/${identity.discordId}`, "PATCH", { roles, nick: null });
+      } catch (error) {
+        return json({ error: "discord_unlink_sync_failed", detail: String(error).slice(0, 300) }, 502);
+      }
+      await db.from("nanz_identity_audit").insert({
+        identity_link_id: link.id, auth_user_id: identity.authUserId, discord_user_id: identity.discordId,
+        roblox_user_id: link.roblox_user_id, event_type: "identity_unlinked_by_user",
+        detail: { role_removed: true, nickname_reset: true, identity_data_deleted: true },
+      });
+      const { error: legacyError } = await db.from("nanz_player_connections").delete()
+        .eq("discord_user_id", identity.discordId).eq("roblox_user_id", link.roblox_user_id);
+      if (legacyError) return json({ error: "legacy_connection_delete_failed", detail: legacyError.message }, 500);
+      await db.from("nanz_identity_sessions").delete().eq("auth_user_id", identity.authUserId);
+      const { error: deleteError } = await db.from("nanz_identity_links").delete().eq("id", link.id);
+      if (deleteError) return json({ error: "identity_delete_failed", detail: deleteError.message }, 500);
+      return json({ ok: true, unlinked: true, role_removed: true, nickname_reset: true });
+    }
+
     if (action === "begin_roblox") {
       const clientId = Deno.env.get("ROBLOX_CLIENT_ID");
       const redirectUri = Deno.env.get("ROBLOX_REDIRECT_URI");
