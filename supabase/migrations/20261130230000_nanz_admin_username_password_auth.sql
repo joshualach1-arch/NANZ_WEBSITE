@@ -31,13 +31,13 @@ grant execute on function public.nanz_admin_session_valid(text) to service_role;
 create or replace function public.staff_assert(p_passkey text)
 returns void language plpgsql security definer set search_path=public as $$
 begin
- if p_passkey is null or not public.nanz_admin_session_valid(encode(digest(p_passkey,'sha256'),'hex')) then
+ if p_passkey is null or not public.nanz_admin_session_valid(encode(extensions.digest(convert_to(p_passkey,'UTF8'),'sha256'),'hex')) then
   raise exception 'staff_session_invalid';
  end if;
 end; $$;
 create or replace function public.staff_verify(p_passkey text)
 returns boolean language sql security definer set search_path=public as $$
- select p_passkey is not null and public.nanz_admin_session_valid(encode(digest(p_passkey,'sha256'),'hex'));
+ select p_passkey is not null and public.nanz_admin_session_valid(encode(extensions.digest(convert_to(p_passkey,'UTF8'),'sha256'),'hex'));
 $$;
 create or replace function public.staff_discord_channel_list(p_passkey text)
 returns table(id uuid,channel_id text,display_name text,category text,description text,display_order integer,is_public boolean,channel_url text)
