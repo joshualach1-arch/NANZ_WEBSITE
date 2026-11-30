@@ -3,17 +3,20 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import SignedVaultApp from './signed-vault/SignedVaultApp.tsx';
 import NanzVerifyPage from './components/NanzVerifyPage.tsx';
+import LegalPage from './components/LegalPage.tsx';
 import './nanz-link-styles.css';
 import './index.css';
 import './signed-vault-styles.css';
+import './legal-styles.css';
 
-// /signed-vault mounts its own isolated app; everything else is the main NANZO site.
 const mount = document.getElementById('root')!;
-const isVault = window.location.pathname.startsWith('/signed-vault');
-const isNanzVerify = window.location.pathname === '/verify';
+const path = window.location.pathname.replace(/\/$/, '') || '/';
+const isVault = path.startsWith('/signed-vault');
+const isNanzVerify = path === '/verify';
+const legalKind = path === '/privacy' ? 'privacy' : path === '/terms' ? 'terms' : null;
 
 createRoot(mount).render(
   <StrictMode>
-    {isVault ? <SignedVaultApp /> : isNanzVerify ? <NanzVerifyPage /> : <App />}
+    {isVault ? <SignedVaultApp /> : isNanzVerify ? <NanzVerifyPage /> : legalKind ? <LegalPage kind={legalKind} /> : <App />}
   </StrictMode>
 );

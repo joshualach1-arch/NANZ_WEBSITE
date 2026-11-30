@@ -1,4 +1,5 @@
 // NANZ LINK — Discord-authenticated Roblox OAuth identity verification.
+// Discord role/nickname synchronization uses the dedicated NANZ VERIFY bot token.
 // Browser calls require a valid Supabase Discord-auth session. Roblox callback is
 // public by design but protected by one-time, hashed OAuth state + PKCE verifier.
 import { createClient } from "npm:@supabase/supabase-js@2";
