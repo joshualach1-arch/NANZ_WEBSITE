@@ -232,21 +232,8 @@ Deno.serve(async (req: Request) => {
         return json({ error: "join_nanz_discord_first" }, 403);
       }
 
-      const { data: saved, error: saveError } = await db.from("nanz_identity_links").upsert({
-        auth_user_id: identity.authUserId,
-        discord_user_id: identity.discordId,
-        discord_username: identity.discordUsername,
-        roblox_user_id: session.roblox_user_id,
-        roblox_username: session.roblox_username,
-        roblox_display_name: session.roblox_display_name,
-        roblox_avatar_url: session.roblox_avatar_url,
-        identity_status: "verified",
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "discord_user_id" }).select("id").single();
-      if (saveError || !saved) return json({ error: "identity_save_failed" }, 409);
-
-      // Mirror the OAuth-verified link into the legacy connections table, preserving
-      // any conflicting manually managed connection rather than replacing it.
+      // Check the legacy manual-link table before writing the canonical identity row.
+      // Conflicts require staff reconciliation; never silently overwrite a manual link.
       const { data: legacyByRoblox } = await db.from("nanz_player_connections").select("discord_user_id")
         .eq("roblox_user_id", session.roblox_user_id).maybeSingle();
       const { data: legacyByDiscord } = await db.from("nanz_player_connections").select("roblox_user_id")
@@ -265,6 +252,21 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       }, { onConflict: "roblox_user_id" });
       if (legacyError) return json({ error: "legacy_connection_sync_failed" }, 500);
+
+      const { data: saved, error: saveError } = await db.from("nanz_identity_links").upsert({
+        auth_user_id: identity.authUserId,
+        discord_user_id: identity.discordId,
+        discord_username: identity.discordUsername,
+        roblox_user_id: session.roblox_user_id,
+        roblox_username: session.roblox_username,
+        roblox_display_name: session.roblox_display_name,
+        roblox_avatar_url: session.roblox_avatar_url,
+        identity_status: "verified",
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "discord_user_id" }).select("id").single();
+      if (saveError || !saved) return json({ error: "identity_save_failed" }, 409);
+
+
 
       let sync: { roleSynced: boolean; nicknameSynced: boolean; nickname: string | null; nicknameError?: string } ;
       try {
