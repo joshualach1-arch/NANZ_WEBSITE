@@ -73,12 +73,12 @@ declare v_id uuid;
 begin
  if exists(select 1 from public.nanz_admin_accounts) then raise exception 'already_bootstrapped'; end if;
  if p_username !~ '^[a-zA-Z0-9._-]{3,32}$' or length(p_password)<14 then raise exception 'invalid_credentials'; end if;
- insert into public.nanz_admin_accounts(username,password_hash,must_change_credentials) values(p_username,crypt(p_password,gen_salt('bf',12)),true) returning id into v_id;
+ insert into public.nanz_admin_accounts(username,password_hash,must_change_credentials) values(p_username,extensions.crypt(p_password,extensions.gen_salt('bf',12)),true) returning id into v_id;
  return v_id;
 end; $$;
 create or replace function public.nanz_admin_password_verify(p_account_id uuid,p_password text)
 returns boolean language sql security definer set search_path=public as $fn$
- select exists(select 1 from public.nanz_admin_accounts where id=p_account_id and password_hash=crypt(p_password,password_hash));
+ select exists(select 1 from public.nanz_admin_accounts where id=p_account_id and password_hash=extensions.crypt(p_password,password_hash));
 $fn$;
 revoke all on function public.nanz_admin_password_verify(uuid,text) from public,anon,authenticated;
 grant execute on function public.nanz_admin_password_verify(uuid,text) to service_role;
@@ -86,7 +86,7 @@ create or replace function public.nanz_admin_update_credentials(p_account_id uui
 returns void language plpgsql security definer set search_path=public as $$
 begin
  if p_username !~ '^[a-zA-Z0-9._-]{3,32}$' or length(p_password)<14 or p_password !~ '[a-z]' or p_password !~ '[A-Z]' or p_password !~ '[0-9]' or p_password !~ '[^A-Za-z0-9]' then raise exception 'password_policy'; end if;
- update public.nanz_admin_accounts set username=p_username,password_hash=crypt(p_password,gen_salt('bf',12)),must_change_credentials=false,updated_at=now() where id=p_account_id;
+ update public.nanz_admin_accounts set username=p_username,password_hash=extensions.crypt(p_password,extensions.gen_salt('bf',12)),must_change_credentials=false,updated_at=now() where id=p_account_id;
  if not found then raise exception 'account_missing'; end if;
 end; $$;
 revoke all on function public.nanz_admin_bootstrap_account(text,text) from public,anon,authenticated;
