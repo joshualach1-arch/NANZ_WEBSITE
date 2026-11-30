@@ -46,12 +46,26 @@ async function authenticatedUser(req: Request) {
   const identity = (data.user.identities ?? []).find((item) => item.provider === "discord");
   const discordId = String(identity?.identity_data?.sub ?? identity?.identity_data?.id ?? identity?.provider_id ?? "");
   if (!/^\d{17,20}$/.test(discordId)) throw new Error("discord_identity_missing");
-  const discordUsername = String(identity?.identity_data?.username ?? data.user.user_metadata?.user_name ?? "unknown").slice(0, 100);
-  const discordDisplayName = String(identity?.identity_data?.global_name ?? data.user.user_metadata?.full_name ?? data.user.user_metadata?.name ?? discordUsername).slice(0, 100);
-  const avatarHash = String(identity?.identity_data?.avatar ?? "");
-  const discordAvatarUrl = avatarHash
+  const identityData = (identity?.identity_data ?? {}) as Record<string, unknown>;
+  const userMetadata = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+  const appMetadata = (data.user.app_metadata ?? {}) as Record<string, unknown>;
+  const firstText = (...values: unknown[]) => values.find((value) => typeof value === "string" && value.trim().length > 0) as string | undefined;
+  const discordUsername = (firstText(
+    identityData.username, identityData.preferred_username, identityData.user_name,
+    userMetadata.username, userMetadata.user_name, userMetadata.preferred_username,
+    appMetadata.username
+  ) ?? "Discord user").slice(0, 100);
+  const discordDisplayName = (firstText(
+    identityData.global_name, identityData.display_name, identityData.full_name, identityData.name,
+    userMetadata.global_name, userMetadata.display_name, userMetadata.full_name, userMetadata.name,
+    discordUsername
+  ) ?? discordUsername).slice(0, 100);
+  const avatarHash = firstText(identityData.avatar, userMetadata.avatar) ?? "";
+  const discordAvatarUrl = firstText(
+    identityData.avatar_url, identityData.picture, userMetadata.avatar_url, userMetadata.picture
+  ) ?? (avatarHash
     ? `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.${avatarHash.startsWith("a_") ? "gif" : "png"}?size=128`
-    : null;
+    : null);
   return { authUserId: data.user.id, discordId, discordUsername, discordDisplayName, discordAvatarUrl };
 }
 async function discordRequest(path: string, method: string, body?: unknown) {
