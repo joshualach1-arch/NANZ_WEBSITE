@@ -85,7 +85,7 @@ export default function NanzVerifyPage() {
     };
     void init();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, current) => {
-      if (alive && current) setPhase('roblox');
+      if (alive && current) { void call('my_link').then((result) => { if (!alive) return; if (result.linked && result.link) { setLink(result.link as IdentityLink); setPhase('linked'); } else setPhase('roblox'); }).catch(() => { if (alive) setPhase('roblox'); }); } else if (alive) { setLink(null); setPhase('discord'); }
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
