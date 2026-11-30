@@ -213,6 +213,36 @@ export default function NanzVerifyPage() {
           <button className="nl-primary" onClick={confirm} disabled={busy}>{busy ? <Loader2 className="spin"/> : <ShieldCheck/>} Confirm & Verify NANZ</button>
         </div>}
 
+        {(phase === 'linked' || phase === 'success') && link && <div className="nl-content nl-success">
+          <div className="nl-success-icon"><CheckCircle2 size={42}/></div>
+          <span className="nl-eyebrow">NANZ LINK ACTIVE</span>
+          <h2>Your identity is connected.</h2>
+          <p>Your Discord and Roblox accounts are linked. You can review or permanently remove this connection here.</p>
+          <div className="nl-server"><img src="/image.png" alt="NANZ"/><div><b>NANZ | CLAN BATTLES</b><small>Verified member · Identity active</small></div><CheckCircle2 size={20}/></div>
+          <div className="nl-linked discord"><div>{link.discord_avatar_url ? <img src={link.discord_avatar_url} alt="Discord avatar"/> : <MessageCircle/>}</div><section><small>DISCORD ACCOUNT</small><b>{link.discord_display_name || link.discord_username} (@{link.discord_username})</b><span>ID {link.discord_user_id}</span></section></div>
+          <div className="nl-linked"><div>{link.roblox_avatar_url ? <img src={link.roblox_avatar_url} alt="Roblox avatar"/> : <Gamepad2/>}</div><section><small>ROBLOX ACCOUNT</small><b>{link.roblox_display_name} (@{link.roblox_username})</b><span>ID {link.roblox_user_id}</span></section></div>
+          <div className="nl-status-row"><span><CheckCircle2 size={15}/> NANZ VERIFIED role</span><b>{link.discord_role_synced ? 'Active' : 'Needs staff review'}</b></div>
+          <div className="nl-status-row"><span><CheckCircle2 size={15}/> Server nickname</span><b>{link.discord_nickname_synced ? 'Synchronized' : 'Not changed'}</b></div>
+          {link.last_sync_error && <div className="nl-warning">{link.last_sync_error}</div>}
+          {nickname && <div className="nl-nickname">Your server nickname: <b>{nickname}</b></div>}
+          <a className="nl-primary" href="https://discord.com/channels/@me">Return to NANZ Discord <ArrowRight/></a>
+          <div className="nl-danger-zone"><div><b><Unlink size={15}/> Manage your connection</b><p>Unlink your accounts and permanently delete your stored NANZ LINK connection. Your VERIFIED role will be removed and you must verify again.</p></div>
+            <button type="button" disabled={busy} onClick={async () => {
+              if (!window.confirm('Permanently delete your NANZ LINK connection? Your VERIFIED role and server nickname will be reset. You must verify again.')) return;
+              if (!window.confirm('Final confirmation: delete this linked identity permanently?')) return;
+              setBusy(true); setError('');
+              try {
+                await call('unlink');
+                await supabase.auth.signOut();
+                setLink(null); setSession(null); setPhase('discord');
+                window.history.replaceState({}, '', '/verify');
+                setNotice('Your NANZ LINK connection was deleted. Connect Discord to start again.');
+              } catch (e) { setError(e instanceof Error ? e.message : 'Could not unlink your account.'); }
+              finally { setBusy(false); }
+            }}>{busy ? <Loader2 className="spin"/> : <Trash2 size={15}/>} Unlink & permanently delete</button>
+          </div>
+        </div>}
+
         {phase === 'error' && <div className="nl-content">
           <div className="nl-icon error"><AlertCircle size={28}/></div>
           <h2>We couldn't finish verification.</h2>
