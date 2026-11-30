@@ -47,7 +47,7 @@ In Supabase Dashboard → Edge Functions → Secrets, set:
 - `ROBLOX_CLIENT_ID`
 - `ROBLOX_CLIENT_SECRET`
 - `ROBLOX_REDIRECT_URI=https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/nanz-identity/callback`
-- `NANZ_DISCORD_BOT_TOKEN` (use the NANZ CORE bot token)
+- `NANZ_DISCORD_BOT_TOKEN` (use the dedicated **NANZ VERIFY** bot token; this secret name is retained by the Edge Function)
 - `NANZ_DISCORD_GUILD_ID` (official NANZ | CLAN BATTLES guild ID)
 - `NANZ_LINK_VERIFIED_ROLE_ID` (new role ID)
 
@@ -59,7 +59,7 @@ Deploy the `nanz-identity` Edge Function after adding secrets.
 
 Create the role `NANZ LINK VERIFIED` in the NANZ Discord server. Do not delete the old Verified roles yet.
 
-The NANZ CORE bot role must be above `NANZ LINK VERIFIED` and have:
+The **NANZ VERIFY** bot role must be above `NANZ LINK VERIFIED` and have:
 - Manage Roles
 - Manage Nicknames
 - View Channels (for its other normal functions)
