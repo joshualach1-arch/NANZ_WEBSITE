@@ -242,17 +242,6 @@ Deno.serve(async (req: Request) => {
           (legacyByDiscord && Number(legacyByDiscord.roblox_user_id) !== Number(session.roblox_user_id))) {
         return json({ error: "legacy_connection_conflict_contact_staff" }, 409);
       }
-      const { error: legacyError } = await db.from("nanz_player_connections").upsert({
-        roblox_user_id: session.roblox_user_id,
-        roblox_username: session.roblox_username,
-        discord_user_id: identity.discordId,
-        discord_username: identity.discordUsername,
-        discord_in_server: true,
-        discord_checked_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "roblox_user_id" });
-      if (legacyError) return json({ error: "legacy_connection_sync_failed" }, 500);
-
       const { data: saved, error: saveError } = await db.from("nanz_identity_links").upsert({
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
@@ -265,6 +254,18 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       }, { onConflict: "discord_user_id" }).select("id").single();
       if (saveError || !saved) return json({ error: "identity_save_failed" }, 409);
+
+      const { error: legacyError } = await db.from("nanz_player_connections").upsert({
+        roblox_user_id: session.roblox_user_id,
+        roblox_username: session.roblox_username,
+        discord_user_id: identity.discordId,
+        discord_username: identity.discordUsername,
+        discord_in_server: true,
+        discord_checked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "roblox_user_id" });
+      if (legacyError) return json({ error: "legacy_connection_sync_failed" }, 500);
+
 
       let sync: { roleSynced: boolean; nicknameSynced: boolean; nickname: string | null; nicknameError?: string } ;
       try {
