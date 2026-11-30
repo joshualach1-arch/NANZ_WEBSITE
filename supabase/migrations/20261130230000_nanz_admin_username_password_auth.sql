@@ -25,7 +25,7 @@ revoke all on public.nanz_admin_sessions from public, anon, authenticated;
 create or replace function public.nanz_admin_session_valid(p_hash text)
 returns boolean language sql security definer set search_path=public as $$
  select exists(select 1 from public.nanz_admin_sessions where token_hash=p_hash and revoked_at is null and expires_at>now());
-$$;
+$fn$$;
 revoke all on function public.nanz_admin_session_valid(text) from public,anon,authenticated;
 grant execute on function public.nanz_admin_session_valid(text) to service_role;
 create or replace function public.staff_assert(p_passkey text)
@@ -38,7 +38,7 @@ end; $$;
 create or replace function public.staff_verify(p_passkey text)
 returns boolean language sql security definer set search_path=public as $$
  select p_passkey is not null and public.nanz_admin_session_valid(encode(digest(p_passkey,'sha256'),'hex'));
-$$;
+$fn$$;
 create or replace function public.staff_discord_channel_list(p_passkey text)
 returns table(id uuid,channel_id text,display_name text,category text,description text,display_order integer,is_public boolean,channel_url text)
 language plpgsql security definer set search_path=public as $$
@@ -77,9 +77,9 @@ begin
  return v_id;
 end; $$;
 create or replace function public.nanz_admin_password_verify(p_account_id uuid,p_password text)
-returns boolean language sql security definer set search_path=public as $
+returns boolean language sql security definer set search_path=public as $fn$
  select exists(select 1 from public.nanz_admin_accounts where id=p_account_id and password_hash=crypt(p_password,password_hash));
-$;
+$fn$;
 revoke all on function public.nanz_admin_password_verify(uuid,text) from public,anon,authenticated;
 grant execute on function public.nanz_admin_password_verify(uuid,text) to service_role;
 create or replace function public.nanz_admin_update_credentials(p_account_id uuid,p_username text,p_password text)
