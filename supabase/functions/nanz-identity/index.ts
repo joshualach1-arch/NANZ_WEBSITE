@@ -46,14 +46,13 @@ async function authenticatedUser(req: Request) {
   const identity = (data.user.identities ?? []).find((item) => item.provider === "discord");
   const discordId = String(identity?.identity_data?.sub ?? identity?.identity_data?.id ?? identity?.provider_id ?? "");
   if (!/^\d{17,20}$/.test(discordId)) throw new Error("discord_identity_missing");
-  const discordUsername = String(
-    identity?.identity_data?.global_name ??
-    identity?.identity_data?.username ??
-    data.user.user_metadata?.full_name ??
-    data.user.user_metadata?.name ??
-    "Discord member"
-  ).slice(0, 100);
-  return { authUserId: data.user.id, discordId, discordUsername };
+  const discordUsername = String(identity?.identity_data?.username ?? data.user.user_metadata?.user_name ?? "unknown").slice(0, 100);
+  const discordDisplayName = String(identity?.identity_data?.global_name ?? data.user.user_metadata?.full_name ?? data.user.user_metadata?.name ?? discordUsername).slice(0, 100);
+  const avatarHash = String(identity?.identity_data?.avatar ?? "");
+  const discordAvatarUrl = avatarHash
+    ? `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.${avatarHash.startsWith("a_") ? "gif" : "png"}?size=128`
+    : null;
+  return { authUserId: data.user.id, discordId, discordUsername, discordDisplayName, discordAvatarUrl };
 }
 async function discordRequest(path: string, method: string, body?: unknown) {
   const token = Deno.env.get("NANZ_DISCORD_BOT_TOKEN");
@@ -175,6 +174,8 @@ Deno.serve(async (req: Request) => {
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
         discord_username: identity.discordUsername,
+        discord_display_name: identity.discordDisplayName,
+        discord_avatar_url: identity.discordAvatarUrl,
         state_hash: b64url(await sha256(state)),
         code_verifier: verifier,
         expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
@@ -197,7 +198,7 @@ Deno.serve(async (req: Request) => {
     if (action === "session_status") {
       const sessionId = String(body.session_id ?? "");
       const { data, error } = await db.from("nanz_identity_sessions").select(
-        "id, discord_username, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, callback_completed_at, confirmed_at, expires_at"
+        "id, discord_username, discord_display_name, discord_avatar_url, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, callback_completed_at, confirmed_at, expires_at"
       ).eq("id", sessionId).eq("auth_user_id", identity.authUserId).maybeSingle();
       if (error || !data) return json({ error: "verification_session_not_found" }, 404);
       if (new Date(data.expires_at).getTime() <= Date.now()) return json({ error: "verification_session_expired" }, 410);
@@ -247,6 +248,8 @@ Deno.serve(async (req: Request) => {
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
         discord_username: identity.discordUsername,
+        discord_display_name: identity.discordDisplayName,
+        discord_avatar_url: identity.discordAvatarUrl,
         roblox_user_id: session.roblox_user_id,
         roblox_username: session.roblox_username,
         roblox_display_name: session.roblox_display_name,
