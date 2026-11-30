@@ -222,16 +222,45 @@ Deno.serve(async (req: Request) => {
       if (!guildId || !roleId) return json({ error: "nanz_discord_target_not_configured" }, 503);
       const member = await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "GET");
       const roles: string[] = Array.isArray(member.roles) ? member.roles.filter((role: string) => role !== roleId) : [];
-      await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "PATCH", { roles, nick: null });
+
+      // Remove the verification role as the critical reset action. Keep the
+      // identity record intact if Discord rejects this operation.
+      try {
+        await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "PATCH", { roles });
+      } catch (error) {
+        return json({
+          error: "discord_role_remove_failed",
+          detail: String(error).slice(0, 300),
+          hint: "Check that NANZ_VERIFY is the bot token configured in NANZ_DISCORD_BOT_TOKEN and that its highest role is above the VERIFIED role and the member's highest role.",
+        }, 502);
+      }
+
+      // Nickname reset is independent. A nickname permission/hierarchy issue
+      // must not prevent removing the VERIFIED role and clearing the link.
+      let nicknameCleared = true;
+      let nicknameError: string | null = null;
+      try {
+        await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "PATCH", { nick: null });
+      } catch (error) {
+        nicknameCleared = false;
+        nicknameError = String(error).slice(0, 300);
+      }
+
       await db.from("nanz_player_connections").delete().eq("discord_user_id", link.discord_user_id).eq("roblox_user_id", link.roblox_user_id);
       await db.from("nanz_identity_audit").insert({
         identity_link_id: link.id, auth_user_id: link.auth_user_id, discord_user_id: link.discord_user_id,
         roblox_user_id: link.roblox_user_id, event_type: "identity_reset_by_staff",
-        detail: { reset_by_staff: true, role_removed: true, nickname_cleared: true },
+        detail: { reset_by_staff: true, role_removed: true, nickname_cleared: nicknameCleared, nickname_error: nicknameError },
       });
       await db.from("nanz_identity_links").delete().eq("id", link.id);
       await db.from("nanz_identity_sessions").delete().eq("auth_user_id", link.auth_user_id);
-      return json({ ok: true, removed_discord_user_id: link.discord_user_id });
+      return json({
+        ok: true,
+        removed_discord_user_id: link.discord_user_id,
+        role_removed: true,
+        nickname_cleared: nicknameCleared,
+        warning: nicknameError,
+      });
     }
 
     const identity = await authenticatedUser(req);
