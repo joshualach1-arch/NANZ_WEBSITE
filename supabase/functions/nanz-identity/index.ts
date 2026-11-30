@@ -266,8 +266,6 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "discord_user_id" }).select("id").single();
       if (saveError || !saved) return json({ error: "identity_save_failed" }, 409);
 
-
-
       let sync: { roleSynced: boolean; nicknameSynced: boolean; nickname: string | null; nicknameError?: string } ;
       try {
         sync = await applyDiscordMembership(identity.discordId, session.roblox_display_name, session.roblox_username);
