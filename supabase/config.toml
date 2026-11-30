@@ -41,3 +41,7 @@ entrypoint = "./functions/vault-player-inventory/index.ts"
 [functions.vault-image]
 verify_jwt = false
 entrypoint = "./functions/vault-image/index.ts"
+
+[functions.nanz-identity]
+verify_jwt = false
+entrypoint = "./functions/nanz-identity/index.ts"

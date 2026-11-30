@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Award, Bell, Check, Flag, KeyRound, Save, Swords, Trash2, Trophy } from 'lucide-react';
 import { PlayerConnectionsSection } from '@/components/PlayerConnections';
+import { NanzIdentityAdmin } from '@/components/NanzIdentityAdmin';
 
 type StaffAction = { ok: string | null; err: string | null };
 
@@ -124,6 +125,7 @@ export function StaffAdmin() {
     <HofSection passkey={passkey} run={run} />
     <AlertConfigSection passkey={passkey} config={config} run={run} />
     <ManualAwardSection passkey={passkey} awards={awards} members={members} run={run} />
+    <NanzIdentityAdmin passkey={passkey} />
     <PlayerConnectionsSection passkey={passkey} members={members} run={run} />
   </div>;
 }
