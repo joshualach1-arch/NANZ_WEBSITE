@@ -433,7 +433,7 @@ function App() {
         <div className="footer-inner">
           <div className="footer-brand"><LogoMark /><span>© 2026 NANZ</span></div>
           <span className="footer-tag">Built to compete. Born to dominate.</span>
-          <div className="footer-actions"><JoinDiscordButton size="sm" /><button className="footer-link" onClick={() => navigate('community')}>Community</button><button className="footer-link" onClick={() => navigate('status')}>Application Status</button></div>
+          <div className="footer-actions"><JoinDiscordButton size="sm" /><button className="footer-link" onClick={() => navigate('community')}>Community</button><button className="footer-link" onClick={() => navigate('status')}>Application Status</button><a className="footer-link" href="/privacy">Privacy Policy</a><a className="footer-link" href="/terms">Terms of Use</a></div>
           <span className="footer-live"><span className="live-dot" /> All systems operational</span>
         </div>
       </footer>
