@@ -200,7 +200,7 @@ Deno.serve(async (req: Request) => {
       ).eq("id", sessionId).eq("auth_user_id", identity.authUserId).maybeSingle();
       if (error || !data) return json({ error: "verification_session_not_found" }, 404);
       if (new Date(data.expires_at).getTime() <= Date.now()) return json({ error: "verification_session_expired" }, 410);
-      return json({ session: data });
+      return json({ session: data, guild_id: Deno.env.get("NANZ_DISCORD_GUILD_ID") ?? null });
     }
 
     if (action === "confirm") {
