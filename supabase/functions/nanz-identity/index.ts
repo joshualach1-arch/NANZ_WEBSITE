@@ -189,9 +189,10 @@ Deno.serve(async (req: Request) => {
       const discordProfile = await discordRequest(`/users/${identity.discordId}`, "GET");
       const discordUsername = String(discordProfile.username ?? identity.discordUsername).slice(0, 100);
       const discordDisplayName = String(discordProfile.global_name || discordProfile.username || identity.discordDisplayName).slice(0, 100);
+      const defaultAvatarIndex = Number((BigInt(identity.discordId) >> 22n) % 6n);
       const discordAvatarUrl = discordProfile.avatar
         ? `https://cdn.discordapp.com/avatars/${identity.discordId}/${discordProfile.avatar}.${String(discordProfile.avatar).startsWith("a_") ? "gif" : "png"}?size=128`
-        : (identity.discordAvatarUrl ?? null);
+        : (identity.discordAvatarUrl ?? `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex}.png`);
       const existingSessionId = String(body.session_id ?? "");
       let session: { id: string } | null = null;
       let sessionError: unknown = null;
