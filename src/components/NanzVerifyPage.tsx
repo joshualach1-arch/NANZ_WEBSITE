@@ -186,6 +186,7 @@ export default function NanzVerifyPage() {
         <div><ShieldCheck size={15}/> <b>Your data stays secure.</b></div>
         <p>NANZ only stores the Discord identity, Roblox user ID, username, display name and public avatar URL required to link your accounts. We do not request your Roblox password and do not access your inventory or private Roblox data.</p>
         <span>ENCRYPTED AUTHORIZATION · OFFICIAL NANZ LINK</span>
+        <nav className="nl-legal-links"><span>© {new Date().getFullYear()} NANZ</span><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/contact">Contact</a></nav>
       </footer>
     </div>
   </main>;
