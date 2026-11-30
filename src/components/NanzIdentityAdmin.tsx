@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, RefreshCw, ShieldAlert, Users } from 'lucide-react';
+import { BadgeCheck, RefreshCw, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type IdentityRow = {
