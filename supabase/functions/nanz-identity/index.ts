@@ -170,7 +170,10 @@ Deno.serve(async (req: Request) => {
       const state = randomToken(32);
       const verifier = randomToken(48);
       const challenge = b64url(await sha256(verifier));
-      const { data: session, error } = await db.from("nanz_identity_sessions").insert({
+      const existingSessionId = String(body.session_id ?? "");
+      let session: { id: string } | null = null;
+      let sessionError: unknown = null;
+      const sessionValues = {
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
         discord_username: identity.discordUsername,
@@ -178,9 +181,26 @@ Deno.serve(async (req: Request) => {
         discord_avatar_url: identity.discordAvatarUrl,
         state_hash: b64url(await sha256(state)),
         code_verifier: verifier,
+        roblox_user_id: null,
+        roblox_username: null,
+        roblox_display_name: null,
+        roblox_avatar_url: null,
+        callback_completed_at: null,
+        confirmed_at: null,
         expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-      }).select("id").single();
-      if (error || !session) return json({ error: "verification_session_create_failed" }, 500);
+      };
+      if (existingSessionId) {
+        const updated = await db.from("nanz_identity_sessions").update(sessionValues)
+          .eq("id", existingSessionId).eq("auth_user_id", identity.authUserId)
+          .eq("discord_user_id", identity.discordId).select("id").single();
+        session = updated.data;
+        sessionError = updated.error;
+      } else {
+        const inserted = await db.from("nanz_identity_sessions").insert(sessionValues).select("id").single();
+        session = inserted.data;
+        sessionError = inserted.error;
+      }
+      if (sessionError || !session) return json({ error: "verification_session_create_failed" }, 500);
       const authorize = new URL(ROBLOX_AUTHORIZE);
       authorize.search = new URLSearchParams({
         client_id: clientId,
