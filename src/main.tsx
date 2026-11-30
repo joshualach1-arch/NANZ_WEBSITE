@@ -4,19 +4,23 @@ import App from './App.tsx';
 import SignedVaultApp from './signed-vault/SignedVaultApp.tsx';
 import NanzVerifyPage from './components/NanzVerifyPage.tsx';
 import LegalPage from './components/LegalPage.tsx';
+import ContactPage from './components/ContactPage.tsx';
+import CookieConsent from './components/CookieConsent.tsx';
 import './nanz-link-styles.css';
 import './index.css';
 import './signed-vault-styles.css';
 import './legal-styles.css';
+import './cookie-consent.css';
 
 const mount = document.getElementById('root')!;
 const path = window.location.pathname.replace(/\/$/, '') || '/';
 const isVault = path.startsWith('/signed-vault');
 const isNanzVerify = path === '/verify';
 const legalKind = path === '/privacy' ? 'privacy' : path === '/terms' ? 'terms' : null;
+const isContact = path === '/contact';
 
 createRoot(mount).render(
   <StrictMode>
-    {isVault ? <SignedVaultApp /> : isNanzVerify ? <NanzVerifyPage /> : legalKind ? <LegalPage kind={legalKind} /> : <App />}
+    <>{isVault ? <SignedVaultApp /> : isNanzVerify ? <NanzVerifyPage /> : legalKind ? <LegalPage kind={legalKind} /> : isContact ? <ContactPage /> : <App />}<CookieConsent /></>
   </StrictMode>
 );
