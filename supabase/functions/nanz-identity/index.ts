@@ -46,14 +46,27 @@ async function authenticatedUser(req: Request) {
   const identity = (data.user.identities ?? []).find((item) => item.provider === "discord");
   const discordId = String(identity?.identity_data?.sub ?? identity?.identity_data?.id ?? identity?.provider_id ?? "");
   if (!/^\d{17,20}$/.test(discordId)) throw new Error("discord_identity_missing");
-  const discordUsername = String(
-    identity?.identity_data?.global_name ??
-    identity?.identity_data?.username ??
-    data.user.user_metadata?.full_name ??
-    data.user.user_metadata?.name ??
-    "Discord member"
-  ).slice(0, 100);
-  return { authUserId: data.user.id, discordId, discordUsername };
+  const identityData = (identity?.identity_data ?? {}) as Record<string, unknown>;
+  const userMetadata = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+  const appMetadata = (data.user.app_metadata ?? {}) as Record<string, unknown>;
+  const firstText = (...values: unknown[]) => values.find((value) => typeof value === "string" && value.trim().length > 0) as string | undefined;
+  const discordUsername = (firstText(
+    identityData.username, identityData.preferred_username, identityData.user_name,
+    userMetadata.username, userMetadata.user_name, userMetadata.preferred_username,
+    appMetadata.username
+  ) ?? "Discord user").slice(0, 100);
+  const discordDisplayName = (firstText(
+    identityData.global_name, identityData.display_name, identityData.full_name, identityData.name,
+    userMetadata.global_name, userMetadata.display_name, userMetadata.full_name, userMetadata.name,
+    discordUsername
+  ) ?? discordUsername).slice(0, 100);
+  const avatarHash = firstText(identityData.avatar, userMetadata.avatar) ?? "";
+  const discordAvatarUrl = firstText(
+    identityData.avatar_url, identityData.picture, userMetadata.avatar_url, userMetadata.picture
+  ) ?? (avatarHash
+    ? `https://cdn.discordapp.com/avatars/${discordId}/${avatarHash}.${avatarHash.startsWith("a_") ? "gif" : "png"}?size=128`
+    : null);
+  return { authUserId: data.user.id, discordId, discordUsername, discordDisplayName, discordAvatarUrl };
 }
 async function discordRequest(path: string, method: string, body?: unknown) {
   const token = Deno.env.get("NANZ_DISCORD_BOT_TOKEN");
@@ -67,6 +80,34 @@ async function discordRequest(path: string, method: string, body?: unknown) {
   if (!response.ok) throw new Error(`discord_api_${response.status}:${String(data?.message ?? "request_failed")}`);
   return data;
 }
+async function sendVerificationDm(discordId: string, robloxDisplayName: string, robloxUsername: string, nickname: string | null, nicknameSynced: boolean) {
+  const dm = await discordRequest("/users/@me/channels", "POST", { recipient_id: discordId });
+  const description = [
+    "Your Discord and Roblox accounts are now connected to **NANZ | CLAN BATTLES**.",
+    "",
+    "🛡️ **Verification role:** successfully assigned",
+    nicknameSynced && nickname ? `✏️ **Server nickname:** ${nickname}` : "⚠️ **Server nickname:** could not be changed automatically. Please contact staff.",
+    "",
+    `🎮 **Roblox:** ${robloxDisplayName} (@${robloxUsername})`,
+    "",
+    "You are all set. Welcome to the team!",
+  ].join("\n");
+  await discordRequest(`/channels/${dm.id}/messages`, "POST", {
+    embeds: [{
+      title: "✅ NANZ LINK — Verification successful",
+      description,
+      color: 0x2678f5,
+      footer: { text: "NANZ | CLAN BATTLES • Official identity verification" },
+      timestamp: new Date().toISOString(),
+    }],
+  });
+}
+async function verifyStaffPasskey(db: ReturnType<typeof service>, passkey: string) {
+  if (!passkey || passkey.length < 20) return false;
+  const { data, error } = await db.rpc("staff_verify", { p_passkey: passkey });
+  return !error && data === true;
+}
+
 async function applyDiscordMembership(discordId: string, displayName: string, username: string) {
   const guildId = Deno.env.get("NANZ_DISCORD_GUILD_ID");
   const roleId = Deno.env.get("NANZ_LINK_VERIFIED_ROLE_ID");
@@ -161,8 +202,70 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "health") return json({ ok: true, service: "nanz-identity" });
-    const identity = await authenticatedUser(req);
     const db = service();
+
+    if (action === "admin_list" || action === "admin_reset") {
+      const passkey = String(body.passkey ?? "");
+      if (!(await verifyStaffPasskey(db, passkey))) return json({ error: "staff_key_invalid" }, 403);
+      if (action === "admin_list") {
+        const { data, error } = await db.from("nanz_identity_links").select(
+          "id, discord_user_id, discord_username, discord_display_name, discord_avatar_url, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, identity_status, discord_role_synced, discord_nickname_synced, last_sync_error, linked_at, updated_at"
+        ).order("updated_at", { ascending: false });
+        if (error) return json({ error: "identity_admin_list_failed", detail: error.message }, 500);
+        return json({ rows: data ?? [] });
+      }
+      const linkId = String(body.link_id ?? "");
+      const { data: link, error: linkError } = await db.from("nanz_identity_links").select("*").eq("id", linkId).maybeSingle();
+      if (linkError || !link) return json({ error: "identity_link_not_found" }, 404);
+      const guildId = Deno.env.get("NANZ_DISCORD_GUILD_ID");
+      const roleId = Deno.env.get("NANZ_LINK_VERIFIED_ROLE_ID");
+      if (!guildId || !roleId) return json({ error: "nanz_discord_target_not_configured" }, 503);
+      const member = await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "GET");
+      const roles: string[] = Array.isArray(member.roles) ? member.roles.filter((role: string) => role !== roleId) : [];
+      await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "PATCH", { roles, nick: null });
+      await db.from("nanz_player_connections").delete().eq("discord_user_id", link.discord_user_id).eq("roblox_user_id", link.roblox_user_id);
+      await db.from("nanz_identity_audit").insert({
+        identity_link_id: link.id, auth_user_id: link.auth_user_id, discord_user_id: link.discord_user_id,
+        roblox_user_id: link.roblox_user_id, event_type: "identity_reset_by_staff",
+        detail: { reset_by_staff: true, role_removed: true, nickname_cleared: true },
+      });
+      await db.from("nanz_identity_links").delete().eq("id", link.id);
+      await db.from("nanz_identity_sessions").delete().eq("auth_user_id", link.auth_user_id);
+      return json({ ok: true, removed_discord_user_id: link.discord_user_id });
+    }
+
+    const identity = await authenticatedUser(req);
+
+    if (action === "my_link" || action === "unlink") {
+      const { data: link, error: linkError } = await db.from("nanz_identity_links").select(
+        "id, discord_user_id, discord_username, discord_display_name, discord_avatar_url, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, identity_status, discord_role_synced, discord_nickname_synced, last_sync_error, linked_at, updated_at"
+      ).eq("discord_user_id", identity.discordId).maybeSingle();
+      if (linkError) return json({ error: "identity_lookup_failed", detail: linkError.message }, 500);
+      if (action === "my_link") return json({ linked: Boolean(link && link.identity_status === "verified"), link: link ?? null });
+      if (!link) return json({ error: "identity_link_not_found" }, 404);
+      const guildId = Deno.env.get("NANZ_DISCORD_GUILD_ID");
+      const roleId = Deno.env.get("NANZ_LINK_VERIFIED_ROLE_ID");
+      if (!guildId || !roleId) return json({ error: "nanz_discord_target_not_configured" }, 503);
+      try {
+        const member = await discordRequest(`/guilds/${guildId}/members/${identity.discordId}`, "GET");
+        const roles: string[] = Array.isArray(member.roles) ? member.roles.filter((role: string) => role !== roleId) : [];
+        await discordRequest(`/guilds/${guildId}/members/${identity.discordId}`, "PATCH", { roles, nick: null });
+      } catch (error) {
+        return json({ error: "discord_unlink_sync_failed", detail: String(error).slice(0, 300) }, 502);
+      }
+      await db.from("nanz_identity_audit").insert({
+        identity_link_id: link.id, auth_user_id: identity.authUserId, discord_user_id: identity.discordId,
+        roblox_user_id: link.roblox_user_id, event_type: "identity_unlinked_by_user",
+        detail: { role_removed: true, nickname_reset: true, identity_data_deleted: true },
+      });
+      const { error: legacyError } = await db.from("nanz_player_connections").delete()
+        .eq("discord_user_id", identity.discordId).eq("roblox_user_id", link.roblox_user_id);
+      if (legacyError) return json({ error: "legacy_connection_delete_failed", detail: legacyError.message }, 500);
+      await db.from("nanz_identity_sessions").delete().eq("auth_user_id", identity.authUserId);
+      const { error: deleteError } = await db.from("nanz_identity_links").delete().eq("id", link.id);
+      if (deleteError) return json({ error: "identity_delete_failed", detail: deleteError.message }, 500);
+      return json({ ok: true, unlinked: true, role_removed: true, nickname_reset: true });
+    }
 
     if (action === "begin_roblox") {
       const clientId = Deno.env.get("ROBLOX_CLIENT_ID");
@@ -171,15 +274,46 @@ Deno.serve(async (req: Request) => {
       const state = randomToken(32);
       const verifier = randomToken(48);
       const challenge = b64url(await sha256(verifier));
-      const { data: session, error } = await db.from("nanz_identity_sessions").insert({
+      // Read the canonical Discord profile from Discord itself. Supabase's
+      // identity_data can omit username/global_name/avatar depending on provider mapping.
+      const discordProfile = await discordRequest(`/users/${identity.discordId}`, "GET");
+      const discordUsername = String(discordProfile.username ?? identity.discordUsername).slice(0, 100);
+      const discordDisplayName = String(discordProfile.global_name || discordProfile.username || identity.discordDisplayName).slice(0, 100);
+      const defaultAvatarIndex = Number((BigInt(identity.discordId) >> 22n) % 6n);
+      const discordAvatarUrl = discordProfile.avatar
+        ? `https://cdn.discordapp.com/avatars/${identity.discordId}/${discordProfile.avatar}.${String(discordProfile.avatar).startsWith("a_") ? "gif" : "png"}?size=128`
+        : (identity.discordAvatarUrl ?? `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex}.png`);
+      const existingSessionId = String(body.session_id ?? "");
+      let session: { id: string } | null = null;
+      let sessionError: unknown = null;
+      const sessionValues = {
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
-        discord_username: identity.discordUsername,
+        discord_username: discordUsername,
+        discord_display_name: discordDisplayName,
+        discord_avatar_url: discordAvatarUrl,
         state_hash: b64url(await sha256(state)),
         code_verifier: verifier,
+        roblox_user_id: null,
+        roblox_username: null,
+        roblox_display_name: null,
+        roblox_avatar_url: null,
+        callback_completed_at: null,
+        confirmed_at: null,
         expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-      }).select("id").single();
-      if (error || !session) return json({ error: "verification_session_create_failed" }, 500);
+      };
+      if (existingSessionId) {
+        const updated = await db.from("nanz_identity_sessions").update(sessionValues)
+          .eq("id", existingSessionId).eq("auth_user_id", identity.authUserId)
+          .eq("discord_user_id", identity.discordId).select("id").single();
+        session = updated.data;
+        sessionError = updated.error;
+      } else {
+        const inserted = await db.from("nanz_identity_sessions").insert(sessionValues).select("id").single();
+        session = inserted.data;
+        sessionError = inserted.error;
+      }
+      if (sessionError || !session) return json({ error: "verification_session_create_failed" }, 500);
       const authorize = new URL(ROBLOX_AUTHORIZE);
       authorize.search = new URLSearchParams({
         client_id: clientId,
@@ -189,7 +323,7 @@ Deno.serve(async (req: Request) => {
         state,
         code_challenge: challenge,
         code_challenge_method: "S256",
-        prompt: "consent",
+        prompt: "select_account",
       }).toString();
       return json({ authorization_url: authorize.toString(), session_id: session.id });
     }
@@ -197,7 +331,7 @@ Deno.serve(async (req: Request) => {
     if (action === "session_status") {
       const sessionId = String(body.session_id ?? "");
       const { data, error } = await db.from("nanz_identity_sessions").select(
-        "id, discord_username, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, callback_completed_at, confirmed_at, expires_at"
+        "id, discord_username, discord_display_name, discord_avatar_url, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, callback_completed_at, confirmed_at, expires_at"
       ).eq("id", sessionId).eq("auth_user_id", identity.authUserId).maybeSingle();
       if (error || !data) return json({ error: "verification_session_not_found" }, 404);
       if (new Date(data.expires_at).getTime() <= Date.now()) return json({ error: "verification_session_expired" }, 410);
@@ -246,7 +380,9 @@ Deno.serve(async (req: Request) => {
       const { data: saved, error: saveError } = await db.from("nanz_identity_links").upsert({
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
-        discord_username: identity.discordUsername,
+        discord_username: session.discord_username,
+        discord_display_name: session.discord_display_name,
+        discord_avatar_url: session.discord_avatar_url,
         roblox_user_id: session.roblox_user_id,
         roblox_username: session.roblox_username,
         roblox_display_name: session.roblox_display_name,
@@ -292,7 +428,18 @@ Deno.serve(async (req: Request) => {
         roblox_user_id: session.roblox_user_id, event_type: "identity_verified",
         detail: { role_synced: sync.roleSynced, nickname_synced: sync.nicknameSynced, nickname: sync.nickname },
       });
-      return json({ ok: true, role_synced: sync.roleSynced, nickname_synced: sync.nicknameSynced, nickname: sync.nickname });
+      let dmSent = false;
+      try {
+        await sendVerificationDm(identity.discordId, session.roblox_display_name, session.roblox_username, sync.nickname, sync.nicknameSynced);
+        dmSent = true;
+      } catch (dmError) {
+        await db.from("nanz_identity_audit").insert({
+          identity_link_id: saved.id, auth_user_id: identity.authUserId, discord_user_id: identity.discordId,
+          roblox_user_id: session.roblox_user_id, event_type: "verification_dm_failed",
+          detail: { error: String(dmError).slice(0, 300) },
+        });
+      }
+      return json({ ok: true, role_synced: sync.roleSynced, nickname_synced: sync.nicknameSynced, nickname: sync.nickname, dm_sent: dmSent });
     }
 
     return json({ error: "unknown_action" }, 400);
