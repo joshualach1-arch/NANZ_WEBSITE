@@ -80,6 +80,34 @@ async function discordRequest(path: string, method: string, body?: unknown) {
   if (!response.ok) throw new Error(`discord_api_${response.status}:${String(data?.message ?? "request_failed")}`);
   return data;
 }
+async function sendVerificationDm(discordId: string, robloxDisplayName: string, robloxUsername: string, nickname: string | null, nicknameSynced: boolean) {
+  const dm = await discordRequest("/users/@me/channels", "POST", { recipient_id: discordId });
+  const description = [
+    "Your Discord and Roblox accounts are now connected to **NANZ | CLAN BATTLES**.",
+    "",
+    "🛡️ **Verification role:** successfully assigned",
+    nicknameSynced && nickname ? `✏️ **Server nickname:** ${nickname}` : "⚠️ **Server nickname:** could not be changed automatically. Please contact staff.",
+    "",
+    `🎮 **Roblox:** ${robloxDisplayName} (@${robloxUsername})`,
+    "",
+    "You are all set. Welcome to the team!",
+  ].join("\\n");
+  await discordRequest(`/channels/${dm.id}/messages`, "POST", {
+    embeds: [{
+      title: "✅ NANZ LINK — Verification successful",
+      description,
+      color: 0x2678f5,
+      footer: { text: "NANZ | CLAN BATTLES • Official identity verification" },
+      timestamp: new Date().toISOString(),
+    }],
+  });
+}
+async function verifyStaffPasskey(db: ReturnType<typeof service>, passkey: string) {
+  if (!passkey || passkey.length < 20) return false;
+  const { data, error } = await db.rpc("staff_verify", { p_passkey: passkey });
+  return !error && data === true;
+}
+
 async function applyDiscordMembership(discordId: string, displayName: string, username: string) {
   const guildId = Deno.env.get("NANZ_DISCORD_GUILD_ID");
   const roleId = Deno.env.get("NANZ_LINK_VERIFIED_ROLE_ID");
@@ -174,8 +202,39 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "health") return json({ ok: true, service: "nanz-identity" });
-    const identity = await authenticatedUser(req);
     const db = service();
+
+    if (action === "admin_list" || action === "admin_reset") {
+      const passkey = String(body.passkey ?? "");
+      if (!(await verifyStaffPasskey(db, passkey))) return json({ error: "staff_key_invalid" }, 403);
+      if (action === "admin_list") {
+        const { data, error } = await db.from("nanz_identity_links").select(
+          "id, discord_user_id, discord_username, discord_display_name, discord_avatar_url, roblox_user_id, roblox_username, roblox_display_name, roblox_avatar_url, identity_status, discord_role_synced, discord_nickname_synced, last_sync_error, linked_at, updated_at"
+        ).order("updated_at", { ascending: false });
+        if (error) return json({ error: "identity_admin_list_failed", detail: error.message }, 500);
+        return json({ rows: data ?? [] });
+      }
+      const linkId = String(body.link_id ?? "");
+      const { data: link, error: linkError } = await db.from("nanz_identity_links").select("*").eq("id", linkId).maybeSingle();
+      if (linkError || !link) return json({ error: "identity_link_not_found" }, 404);
+      const guildId = Deno.env.get("NANZ_DISCORD_GUILD_ID");
+      const roleId = Deno.env.get("NANZ_LINK_VERIFIED_ROLE_ID");
+      if (!guildId || !roleId) return json({ error: "nanz_discord_target_not_configured" }, 503);
+      const member = await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "GET");
+      const roles: string[] = Array.isArray(member.roles) ? member.roles.filter((role: string) => role !== roleId) : [];
+      await discordRequest(`/guilds/${guildId}/members/${link.discord_user_id}`, "PATCH", { roles, nick: null });
+      await db.from("nanz_player_connections").delete().eq("discord_user_id", link.discord_user_id).eq("roblox_user_id", link.roblox_user_id);
+      await db.from("nanz_identity_audit").insert({
+        identity_link_id: link.id, auth_user_id: link.auth_user_id, discord_user_id: link.discord_user_id,
+        roblox_user_id: link.roblox_user_id, event_type: "identity_reset_by_staff",
+        detail: { reset_by_staff: true, role_removed: true, nickname_cleared: true },
+      });
+      await db.from("nanz_identity_links").delete().eq("id", link.id);
+      await db.from("nanz_identity_sessions").delete().eq("auth_user_id", link.auth_user_id);
+      return json({ ok: true, removed_discord_user_id: link.discord_user_id });
+    }
+
+    const identity = await authenticatedUser(req);
 
     if (action === "begin_roblox") {
       const clientId = Deno.env.get("ROBLOX_CLIENT_ID");
@@ -338,7 +397,18 @@ Deno.serve(async (req: Request) => {
         roblox_user_id: session.roblox_user_id, event_type: "identity_verified",
         detail: { role_synced: sync.roleSynced, nickname_synced: sync.nicknameSynced, nickname: sync.nickname },
       });
-      return json({ ok: true, role_synced: sync.roleSynced, nickname_synced: sync.nicknameSynced, nickname: sync.nickname });
+      let dmSent = false;
+      try {
+        await sendVerificationDm(identity.discordId, session.roblox_display_name, session.roblox_username, sync.nickname, sync.nicknameSynced);
+        dmSent = true;
+      } catch (dmError) {
+        await db.from("nanz_identity_audit").insert({
+          identity_link_id: saved.id, auth_user_id: identity.authUserId, discord_user_id: identity.discordId,
+          roblox_user_id: session.roblox_user_id, event_type: "verification_dm_failed",
+          detail: { error: String(dmError).slice(0, 300) },
+        });
+      }
+      return json({ ok: true, role_synced: sync.roleSynced, nickname_synced: sync.nicknameSynced, nickname: sync.nickname, dm_sent: dmSent });
     }
 
     return json({ error: "unknown_action" }, 400);
