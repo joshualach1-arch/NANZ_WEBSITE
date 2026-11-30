@@ -189,7 +189,7 @@ Deno.serve(async (req: Request) => {
         state,
         code_challenge: challenge,
         code_challenge_method: "S256",
-        prompt: "select_account",
+        prompt: "select_account consent",
       }).toString();
       return json({ authorization_url: authorize.toString(), session_id: session.id });
     }
