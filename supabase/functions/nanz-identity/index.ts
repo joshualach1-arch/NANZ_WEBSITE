@@ -184,15 +184,23 @@ Deno.serve(async (req: Request) => {
       const state = randomToken(32);
       const verifier = randomToken(48);
       const challenge = b64url(await sha256(verifier));
+      // Read the canonical Discord profile from Discord itself. Supabase's
+      // identity_data can omit username/global_name/avatar depending on provider mapping.
+      const discordProfile = await discordRequest(`/users/${identity.discordId}`, "GET");
+      const discordUsername = String(discordProfile.username ?? identity.discordUsername).slice(0, 100);
+      const discordDisplayName = String(discordProfile.global_name || discordProfile.username || identity.discordDisplayName).slice(0, 100);
+      const discordAvatarUrl = discordProfile.avatar
+        ? `https://cdn.discordapp.com/avatars/${identity.discordId}/${discordProfile.avatar}.${String(discordProfile.avatar).startsWith("a_") ? "gif" : "png"}?size=128`
+        : (identity.discordAvatarUrl ?? null);
       const existingSessionId = String(body.session_id ?? "");
       let session: { id: string } | null = null;
       let sessionError: unknown = null;
       const sessionValues = {
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
-        discord_username: identity.discordUsername,
-        discord_display_name: identity.discordDisplayName,
-        discord_avatar_url: identity.discordAvatarUrl,
+        discord_username: discordUsername,
+        discord_display_name: discordDisplayName,
+        discord_avatar_url: discordAvatarUrl,
         state_hash: b64url(await sha256(state)),
         code_verifier: verifier,
         roblox_user_id: null,
@@ -281,9 +289,9 @@ Deno.serve(async (req: Request) => {
       const { data: saved, error: saveError } = await db.from("nanz_identity_links").upsert({
         auth_user_id: identity.authUserId,
         discord_user_id: identity.discordId,
-        discord_username: identity.discordUsername,
-        discord_display_name: identity.discordDisplayName,
-        discord_avatar_url: identity.discordAvatarUrl,
+        discord_username: session.discord_username,
+        discord_display_name: session.discord_display_name,
+        discord_avatar_url: session.discord_avatar_url,
         roblox_user_id: session.roblox_user_id,
         roblox_username: session.roblox_username,
         roblox_display_name: session.roblox_display_name,
