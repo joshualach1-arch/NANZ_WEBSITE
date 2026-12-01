@@ -3,7 +3,6 @@ import { ArrowRight, BookOpen, CheckCircle2, GraduationCap, LoaderCircle, LockKe
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { RecruiterAcademyOverview } from '@/components/RecruiterAcademyOverview';
-import { RecruiterReviewAdmin } from '@/components/RecruiterReviewAdmin';
 
 type AdminRole = 'owner' | 'senior_recruiter';
 type GateState = 'loading' | 'signed_out' | 'checking' | 'authorized' | 'denied' | 'configuration_missing' | 'scope_missing' | 'error';
@@ -263,11 +262,7 @@ export default function RecruiterAdminPage() {
                 <div><span>RECRUITMENT CONTROL CENTER</span><h2>Academy overview</h2></div>
                 <div className="na-admin-portal-live"><i/> LIVE SUPABASE DATA</div>
               </div>
-              <RecruiterAcademyOverview passkey={adminToken} authRequest={authRequest}/>
-              <div className="na-admin-portal-review-divider">
-                <div><span>LEADERSHIP WORKSPACE</span><h2>Final examination reviews</h2><p>Inspect submitted exams and record the official Owner or Senior Recruiter decision.</p></div>
-              </div>
-              <RecruiterReviewAdmin passkey={adminToken} accessRole={accessRole} authRequest={authRequest}/>
+              <RecruiterAcademyOverview passkey={adminToken} authRequest={authRequest} accessRole={accessRole}/>
             </section>
           </>
         ) : (
