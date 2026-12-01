@@ -29,8 +29,8 @@ type ReviewItem = {
     total_questions: number;
     submitted_at: string;
     answers?: {
-      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string }[];
-      simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; incoming?:string; options?:string[]; selected_option:number; selected_label?:string; selected_message?:string; applicant_reply?:string }[];
+      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; points_awarded?:number; max_points?:number }[];
+      simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; incoming?:string; options?:string[]; selected_option:number; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[];
     };
   };
 };
@@ -160,7 +160,7 @@ export function RecruiterReviewAdmin({
                 <div key={'k-'+answer.display_index}>
                   <b>Q{answer.question_index + 1}</b>
                   <span>{answer.question || 'Question record'}</span>
-                  <small>Selected: {answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))}</small>
+                  <small>Selected: {answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 4} pts</small>
                 </div>
               ))}
             </div>}
@@ -170,7 +170,7 @@ export function RecruiterReviewAdmin({
                 <div key={answer.step_id}>
                   <span className="sa-academy-sim-stage">{answer.stage || answer.step_id}</span>
                   <b>{answer.prompt || 'Decision'}</b>
-                  <small>Selected: {answer.selected_label || answer.selected_message || ('Option ' + answerLetter(answer.selected_option))}</small>
+                  <small>Selected: {answer.selected_label || answer.selected_message || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 8} pts</small>
                   {answer.applicant_reply && <p>Applicant reply: {answer.applicant_reply}</p>}
                 </div>
               ))}
