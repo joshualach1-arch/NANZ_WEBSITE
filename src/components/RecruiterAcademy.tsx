@@ -75,7 +75,8 @@ type AcademyAccount = {
  profile: { status: string; discord_username: string | null; discord_avatar_url?: string | null };
  modules: { slug: string; title: string; description: string; sort_order: number; pass_percent: number }[];
  attempts: { module_slug: string; score_percent: number; passed: boolean; correct_count?: number; total_questions?: number; attempted_at?: string }[];
- exams: { id?: string; score_percent: number; passed: boolean; attempt_number: number; correct_count?: number; total_questions?: number; submitted_at?: string }[];
+ exams: { id?: string; score_percent: number; passed: boolean; attempt_number: number; correct_count?: number; total_questions?: number; submitted_at?: string; voided_at?: string | null; score_points?: number; max_score_points?: number; required_score_points?: number; knowledge_points?: number; simulation_points?: number; answers?: { knowledge?: { question_index:number; display_index:number; question?:string; selected_answer?:string; selected_option:number; points_awarded?:number; max_points?:number }[]; simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[] } }[];
+  latest_exam_breakdown?: { knowledge?: { question_index:number; display_index:number; question?:string; selected_answer?:string; selected_option:number; points_awarded?:number; max_points?:number }[]; simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[] } | null;
  reviews?: { id: string; status: string; created_at: string; reviewed_at?: string; reviewer_username?: string; reviewer_role?: string; decision_note?: string }[];
  retry_after?: Record<string,string>;
  final_retry_after?: string | null;
@@ -122,7 +123,21 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const [finalExamIndex,setFinalExamIndex]=useState(0);
  const [finalExamSubmitting,setFinalExamSubmitting]=useState(false);
  const [finalExamStarting,setFinalExamStarting]=useState(false);
- const [finalExamResult,setFinalExamResult]=useState<{passed:boolean;score_points:number;max_score_points:number;required_score_points:number;knowledge_points:number;simulation_points:number;knowledge_correct:number;knowledge_total:number;attempt_number:number;ticket_handling_assessment:'meets_owner_standard'|'coaching_needed';ticket_handling_note:string}|null>(null);
+ const [finalExamResult,setFinalExamResult]=useState<{
+  passed:boolean;
+  score_points:number;
+  max_score_points:number;
+  required_score_points:number;
+  knowledge_points:number;
+  simulation_points:number;
+  knowledge_correct:number;
+  knowledge_total:number;
+  attempt_number:number;
+  ticket_handling_assessment:'meets_owner_standard'|'coaching_needed';
+  ticket_handling_note:string;
+  knowledge_breakdown:{question_index:number;display_index:number;question?:string;selected_answer?:string;selected_option:number;points_awarded:number;max_points:number}[];
+  simulation_breakdown:{step_id:string;display_index:number;stage?:string;prompt?:string;selected_label?:string;selected_message?:string;applicant_reply?:string;points_awarded:number;max_points:number}[];
+}|null>(null);
  const [finalRetryUntil,setFinalRetryUntil]=useState(0);
  const [retryUntil,setRetryUntil]=useState<Record<string,number>>({});
  const [clockNow,setClockNow]=useState(Date.now());
@@ -131,7 +146,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const finalRetryRemaining=Math.max(0,finalRetryUntil-clockNow);
  const formatRetry=(ms:number)=>{const total=Math.ceil(ms/1000);return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0')};
  useEffect(()=>{let mounted=true;supabase.auth.getSession().then(({data,error})=>{if(!mounted)return;if(error)setAuthError(error.message);setSession(data.session);setAuthLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,nextSession)=>{setSession(nextSession);setAuthLoading(false);setAuthError('')});return()=>{mounted=false;listener.subscription.unsubscribe()}},[]);
- const loadAcademyAccount=async()=>{if(!session)return;setAcademyLoading(true);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'bootstrap'}});if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Your Academy profile could not be loaded.');setAcademyAccount(data);setRetryUntil(Object.fromEntries(Object.entries(data.retry_after||{}).map(([key,value])=>[key,new Date(value as string).getTime()])));setFinalRetryUntil(data.final_retry_after?new Date(data.final_retry_after).getTime():0);setAuthError('')}catch(error:any){setAuthError(error?.message||'Your Academy profile could not be loaded. Please contact a Senior Recruiter.')}finally{setAcademyLoading(false)}};
+ const loadAcademyAccount=async()=>{if(!session)return;setAcademyLoading(true);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'bootstrap'}});if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Your Academy profile could not be loaded.');setAcademyAccount(data);setRetryUntil(Object.fromEntries(Object.entries(data.retry_after||{}).map(([key,value])=>[key,new Date(value as string).getTime()])));setFinalRetryUntil(data.final_retry_after?new Date(data.final_retry_after).getTime():0);const activeExams=(data.exams||[]).filter((attempt:any)=>!attempt.voided_at);const latestExam=activeExams[activeExams.length-1];if(latestExam){const knowledgeBreakdown=data.latest_exam_breakdown?.knowledge||latestExam.answers?.knowledge||[];const simulationBreakdown=data.latest_exam_breakdown?.simulation||latestExam.answers?.simulation||[];const simulationPoints=Number(latestExam.simulation_points??0);setFinalExamResult({passed:Boolean(latestExam.passed),score_points:Number(latestExam.score_points??0),max_score_points:Number(latestExam.max_score_points??100),required_score_points:Number(latestExam.required_score_points??85),knowledge_points:Number(latestExam.knowledge_points??0),simulation_points:simulationPoints,knowledge_correct:Number(latestExam.correct_count??0),knowledge_total:15,attempt_number:Number(latestExam.attempt_number),ticket_handling_assessment:simulationPoints>=32?'meets_owner_standard':'coaching_needed',ticket_handling_note:simulationPoints>=32?'The simulated Owner assessment confirms that your evidence handling, communication and handover meet the standard.':'The simulated Owner requests further coaching on evidence handling, communication or escalation before this workflow is considered ready.',knowledge_breakdown:knowledgeBreakdown,simulation_breakdown:simulationBreakdown});}setAuthError('')}catch(error:any){setAuthError(error?.message||'Your Academy profile could not be loaded. Please contact a Senior Recruiter.')}finally{setAcademyLoading(false)}};
  useEffect(()=>{if(session){void loadAcademyAccount()}else{setAcademyAccount(null);setQuizResult({});setRead({});setRetryUntil({});setFinalRetryUntil(0);setFinalExamSession(null);setFinalExamResult(null);setAuthError('')}},[session?.user?.id]);
  const signInWithDiscord=async()=>{setAuthError('');const {error}=await supabase.auth.signInWithOAuth({provider:'discord',options:{redirectTo:window.location.origin+'/training'}});if(error)setAuthError(error.message)};
  const signOut=async()=>{await supabase.auth.signOut();setAcademyAccount(null);setActiveView('home')};
@@ -213,7 +228,9 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
       knowledge_total:Number(data.knowledge_total),
       attempt_number:Number(data.attempt_number),
       ticket_handling_assessment:data.ticket_handling_assessment==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',
-      ticket_handling_note:String(data.ticket_handling_note||'')
+      ticket_handling_note:String(data.ticket_handling_note||''),
+      knowledge_breakdown:data.knowledge_breakdown||[],
+      simulation_breakdown:data.simulation_breakdown||[]
     });
     setFinalExamSession(null);
     await loadAcademyAccount();
@@ -408,8 +425,13 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
     <div className="na-kicker">FINAL CERTIFICATION RESULT</div><h2>{finalExamResult.passed?'Recruiter Standard Achieved':'Certification Not Yet Achieved'}</h2>
     <div className="na-final-score-big"><strong>{finalExamResult.score_points}</strong><span>/ {finalExamResult.max_score_points} POINTS</span></div>
     <div className="na-final-breakdown"><div><span>Knowledge assessment</span><b>{finalExamResult.knowledge_points} / 60</b></div><div><span>Ticket simulation</span><b>{finalExamResult.simulation_points} / 40</b></div><div><span>Required to pass</span><b>{finalExamResult.required_score_points} / 100</b></div></div>
+    <details className="na-final-score-details"><summary>View detailed task scoring · 20 tasks</summary>
+      <div className="na-final-detail-group"><b>PART I · KNOWLEDGE</b>{finalExamResult.knowledge_breakdown.map(item=><div key={'k'+item.display_index}><span>Q{item.display_index+1} · {item.question||'Knowledge question'}</span><b>{item.points_awarded} / {item.max_points} pts</b></div>)}</div>
+      <div className="na-final-detail-group"><b>PART II · LIVE TICKET SIMULATION</b>{finalExamResult.simulation_breakdown.map(item=><div key={item.step_id}><span>{item.stage||item.step_id} · {item.selected_label||item.selected_message||'Selected response'}{item.applicant_reply?' — '+item.applicant_reply:''}</span><b>{item.points_awarded} / {item.max_points} pts</b></div>)}</div>
+    </details>
     <div className={'na-final-owner-assessment '+(finalExamResult.ticket_handling_assessment==='meets_owner_standard'?'approved':'coaching')}><div><ShieldCheck size={18}/><span><b>SIMULATED OWNER ASSESSMENT · {finalExamResult.ticket_handling_assessment==='meets_owner_standard'?'HANDOVER APPROVED':'COACHING REQUIRED'}</b><small>{finalExamResult.ticket_handling_note}</small></span></div></div>
     <p>{finalExamResult.passed?'Your examination has been saved. An Owner or Senior Recruiter will now review the result before any Discord role is changed.':'Your answers and points have been saved. You may retry after the ten-minute cooldown, subject to the three-attempt limit.'}</p>
+    {!finalExamResult.passed&&academyAccount?.profile?.status==='trainee'&&<button className="na-secondary" disabled={finalRetryRemaining>0||finalExamStarting} onClick={()=>void beginFinalExam()}>{finalRetryRemaining>0?'Retry available in '+formatRetry(finalRetryRemaining):'Start a new attempt'} <ArrowRight size={15}/></button>}
     <button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training')}}>Return to Academy <ArrowRight size={16}/></button>
    </section>:<section className="na-auth-panel glass-card"><h2>Final examination session closed</h2><p>Your exam session is no longer active. Return to the Academy to check your saved result or start another eligible attempt.</p><button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training');void loadAcademyAccount()}}>Return to Academy</button></section>}
    {authError&&<p className="na-auth-error">{authError}</p>}
