@@ -25,7 +25,7 @@ The current connected Supabase project already has the NANZ guild ID configured,
 - Open `/#admin` and sign in with the existing Owner admin account.
 - In **Discord Role Verification**, paste the NANZ Owner role ID and Senior Recruiter role ID.
 - Save both IDs. They are stored in `nanz_discord_config.role_mapping` as `owner_role_id` and `senior_recruiter_role_id`.
-- Return to `/training/admin` and retry role verification.
+- Return to `/training/admin` and click **Retry role verification**. Keep the Admin page open in another tab to avoid restarting the OAuth flow.
 
 To copy an ID, enable Developer Mode in Discord, open Server Settings → Roles, right-click the role and choose Copy Role ID. The backend validates both values as Discord snowflake IDs and rejects identical IDs.
 
