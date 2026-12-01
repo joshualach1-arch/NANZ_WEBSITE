@@ -107,3 +107,51 @@
 .na-module-intro-footer>div svg{color:#78caff}
 .na-module-intro-footer .na-featured-button{width:auto;min-width:220px}
 @media(max-width:600px){.na-module-intro-window{padding:24px 19px;border-radius:18px}.na-module-intro-top{margin-bottom:25px}.na-module-intro-learn ul{grid-template-columns:1fr;gap:9px}.na-module-intro-footer{align-items:stretch;flex-direction:column}.na-module-intro-footer .na-featured-button{width:100%;min-width:0}.na-module-intro-footer>div{gap:12px}}
+
+/* Module 01: one centered learning window, one applied exercise per lesson */
+.na-learning-room-focused{max-width:900px;margin:26px auto 54px}
+.na-focused-progress{padding:15px 19px;margin:0 0 17px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(12,18,29,.82)}
+.na-focused-progress>div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;color:#8da5bf;font-size:8px;font-weight:900;letter-spacing:1.15px}
+.na-focused-progress>div:first-child b{color:#8ed0ff}
+.na-focused-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.na-focused-steps button{height:8px;padding:0;border:0;border-radius:20px;background:rgba(255,255,255,.1);transition:background .2s}
+.na-focused-steps button span{display:none}
+.na-focused-steps button.active{background:#45aaff;box-shadow:0 0 15px rgba(69,170,255,.35)}
+.na-focused-steps button.complete{background:#48ca83}
+.na-lesson-experience-window{max-width:900px;padding:clamp(23px,4vw,39px);margin:0 auto}
+.na-lesson-experience-window h2{margin-top:13px}
+.na-lesson-experience-window .na-lesson-intro{white-space:pre-line;margin:0;color:#b1c0d2;font-size:13px;line-height:1.85}
+.na-lesson-experience-window .na-lesson-points{margin:21px 0}
+.na-lesson-activity{margin-top:25px;padding:20px;border:1px solid rgba(105,185,255,.2);border-radius:16px;background:linear-gradient(145deg,rgba(13,28,46,.78),rgba(9,15,25,.92))}
+.na-activity-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.na-activity-heading>div>span{color:#79c7ff;font-size:8px;font-weight:900;letter-spacing:1.35px}
+.na-activity-heading h3{margin:5px 0 0;color:#eff6ff;font-size:18px;letter-spacing:-.3px}
+.na-activity-count{flex:none;padding:6px 9px;border:1px solid rgba(105,185,255,.18);border-radius:999px;color:#8dcfff;font-size:8px;font-weight:900;letter-spacing:.7px}
+.na-activity-options{display:grid;gap:9px}
+.na-activity-options label{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;margin:0;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025);color:#c6d3e2;font-size:11px;line-height:1.65;transition:.18s}
+.na-activity-options label:hover,.na-activity-options label.selected{border-color:rgba(91,179,255,.4);background:rgba(10,132,255,.11);color:#f0f7ff}
+.na-activity-options input{flex:none;margin-top:3px;accent-color:#168dff}
+.na-activity-options .na-answer-letter{min-width:24px;padding:0 5px}
+.na-activity-chat{margin:0 0 18px}
+.na-fact-check-prompt{margin:0 0 17px;padding:17px;border:1px solid rgba(255,190,90,.2);border-radius:12px;background:rgba(255,180,60,.055)}
+.na-fact-check-prompt>span{color:#ffc36b;font-size:8px;font-weight:900;letter-spacing:1px}
+.na-fact-check-prompt p{margin:8px 0;color:#f2e5d1;font-size:14px;font-weight:700;line-height:1.6}
+.na-fact-check-prompt small{color:#aeb9c8;font-size:10px}
+.na-evidence-card{display:flex;align-items:center;gap:13px;margin:0 0 17px;padding:15px;border:1px solid rgba(105,185,255,.16);border-radius:12px;background:rgba(255,255,255,.025)}
+.na-evidence-file-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:11px;background:rgba(10,132,255,.12);color:#7acbff}
+.na-evidence-card>div:nth-child(2){min-width:0;flex:1;display:grid;gap:4px}
+.na-evidence-card b{color:#eaf3ff;font-size:11px;overflow-wrap:anywhere}
+.na-evidence-card span{color:#a9b8cb;font-size:10px;line-height:1.5}
+.na-evidence-card small{color:#e9b86c;font-size:8px;font-weight:900;letter-spacing:.8px}
+.na-evidence-card>svg{color:#7acbff;flex:none}
+.na-recommendation-preview{margin:0 0 15px;padding:14px 15px;border-left:3px solid #56b8ff;border-radius:8px;background:rgba(10,132,255,.07)}
+.na-recommendation-top{display:flex;justify-content:space-between;gap:10px;color:#85ceff;font-size:8px;font-weight:900;letter-spacing:.9px}
+.na-recommendation-top span:last-child{color:#8999ad}
+.na-recommendation-preview p{margin:9px 0 0;color:#bac9d9;font-size:10px;line-height:1.65}
+.na-recommendation-options label{background:rgba(3,8,15,.34);padding:15px}
+.na-focused-footer{margin-top:22px}
+.na-focused-footer .na-lesson-next{min-width:245px}
+.na-focused-footer .na-lesson-next:disabled{opacity:.42;filter:saturate(.6);cursor:not-allowed}
+.na-lesson-experience-window .na-result-panel{margin-top:23px}
+.na-lesson-experience-window .na-result-panel button{grid-column:1/-1;justify-self:start;margin-top:10px}
+@media(max-width:600px){.na-lesson-experience-window{padding:23px 17px}.na-lesson-activity{padding:15px}.na-activity-heading{flex-direction:column}.na-focused-footer{align-items:stretch;flex-direction:column}.na-focused-footer .na-lesson-next{width:100%;min-width:0}.na-focused-progress{padding:13px}.na-recommendation-top{flex-direction:column}}
