@@ -1106,3 +1106,92 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .na-admin-module-answer-details b { color:var(--text3); font-size:8px; }
 .na-admin-module-answer-details span { color:var(--text2); font-size:8px; line-height:1.45; }
 .na-admin-module-answer-details small { color:var(--text3); font-size:8px; text-align:right; }
+
+/* ── Discord-secured Recruiter Administration portal ── */
+.na-admin-portal {
+  min-height:100vh; position:relative; isolation:isolate; overflow:hidden;
+  padding:0 24px 24px; color:#eaf1ff;
+  background:radial-gradient(ellipse at 18% 0%,rgba(44,91,178,.18),transparent 36%),
+             radial-gradient(ellipse at 92% 18%,rgba(49,83,151,.15),transparent 30%),
+             linear-gradient(160deg,#080e1a 0%,#080d17 55%,#050a13 100%);
+}
+.na-admin-portal-glow { position:absolute; z-index:-1; pointer-events:none; filter:blur(70px); opacity:.24; border-radius:50%; }
+.na-admin-portal-glow-one { width:330px; height:330px; top:110px; left:-150px; background:#1e63c7; }
+.na-admin-portal-glow-two { width:400px; height:400px; top:45%; right:-240px; background:#334b9a; }
+.na-admin-portal-header {
+  width:min(1440px,100%); height:78px; margin:0 auto 30px; display:flex;
+  align-items:center; justify-content:space-between; border-bottom:1px solid rgba(133,159,209,.13);
+}
+.na-admin-portal-brand { display:flex; align-items:center; gap:11px; color:#eaf1ff; text-decoration:none; font-size:14px; letter-spacing:.13em; font-weight:800; }
+.na-admin-portal-brand img { width:35px; height:35px; object-fit:contain; border-radius:10px; }
+.na-admin-portal-brand b { color:#74a9ff; }
+.na-admin-back-training { display:inline-flex; align-items:center; gap:7px; color:#8da5ce; text-decoration:none; font-size:11px; font-weight:700; }
+.na-admin-back-training:hover { color:#d5e5ff; }
+.na-admin-gate-shell { min-height:calc(100vh - 150px); display:grid; place-items:center; padding:24px 0 42px; }
+.na-admin-gate-card {
+  width:min(520px,100%); padding:36px 34px 26px; border:1px solid rgba(125,156,217,.2);
+  border-radius:24px; background:linear-gradient(145deg,rgba(18,31,55,.96),rgba(8,16,31,.97));
+  box-shadow:0 28px 90px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04);
+  text-align:center;
+}
+.na-admin-gate-emblem { width:62px; height:62px; margin:0 auto 19px; border-radius:19px; display:grid; place-items:center; color:#9bc0ff; background:linear-gradient(145deg,rgba(61,124,236,.22),rgba(63,103,179,.08)); border:1px solid rgba(104,158,246,.25); }
+.na-admin-gate-card h1 { margin:9px 0 10px; color:#f2f6ff; font-size:clamp(25px,4vw,32px); line-height:1.15; letter-spacing:-.04em; }
+.na-admin-gate-lead { max-width:390px; margin:0 auto 23px; color:#95a7c7; font-size:12px; line-height:1.65; }
+.na-admin-access-list { display:grid; gap:8px; padding:13px 15px; margin:0 0 17px; border-radius:12px; background:rgba(7,15,29,.7); border:1px solid rgba(123,150,199,.12); text-align:left; }
+.na-admin-access-list div { display:flex; align-items:center; gap:9px; color:#9eb0ce; font-size:10px; }
+.na-admin-access-list svg { color:#6f9be1; flex:0 0 auto; }
+.na-admin-discord-button {
+  width:100%; min-height:48px; display:flex; justify-content:center; align-items:center; gap:10px;
+  padding:0 16px; border:1px solid rgba(100,154,255,.35); border-radius:12px;
+  color:#fff; background:linear-gradient(100deg,#315fb5,#397de5); font-size:12px; font-weight:900;
+  cursor:pointer; box-shadow:0 10px 24px rgba(37,94,194,.23); transition:transform .15s ease,filter .15s ease;
+}
+.na-admin-discord-button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.08); }
+.na-admin-discord-button:disabled { opacity:.5; cursor:not-allowed; }
+.na-admin-discord-button.secondary { background:rgba(91,113,151,.13); border-color:rgba(127,149,189,.2); box-shadow:none; }
+.na-admin-gate-status { display:flex; justify-content:center; align-items:center; gap:10px; min-height:56px; padding:12px; color:#a4b9dc; font-size:11px; }
+.na-admin-gate-alert { display:grid; grid-template-columns:22px minmax(0,1fr); gap:9px; align-items:start; padding:14px; border-radius:12px; text-align:left; border:1px solid rgba(140,160,197,.16); background:rgba(7,15,29,.72); }
+.na-admin-gate-alert.warning { border-color:rgba(224,175,79,.24); }
+.na-admin-gate-alert.denied { border-color:rgba(234,95,108,.24); }
+.na-admin-gate-alert > svg { color:#dcb45f; }
+.na-admin-gate-alert.denied > svg { color:#ed7d89; }
+.na-admin-gate-alert b { color:#e7eefb; font-size:11px; }
+.na-admin-gate-alert p { margin:5px 0 0; color:#97a9c5; font-size:10px; line-height:1.55; }
+.na-admin-gate-alert a,.na-admin-gate-alert button { grid-column:2; justify-self:start; margin-top:5px; }
+.na-admin-gate-alert a { display:inline-flex; align-items:center; gap:6px; color:#9cc0ff; text-decoration:none; font-size:10px; font-weight:800; }
+.na-admin-gate-alert code { color:#c7dcff; }
+.na-admin-gate-error { color:#ff9da7; font-size:10px; line-height:1.5; }
+.na-admin-gate-foot { display:flex; justify-content:center; align-items:center; gap:6px; padding-top:18px; margin-top:18px; border-top:1px solid rgba(125,150,196,.1); color:#687d9f; font-size:9px; }
+.na-admin-dashboard-shell { width:min(1440px,100%); margin:0 auto; }
+.na-admin-dashboard-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:4px 0 20px; }
+.na-admin-dashboard-heading h1 { margin:7px 0 5px; color:#f1f5ff; font-size:clamp(25px,3vw,34px); letter-spacing:-.04em; }
+.na-admin-dashboard-heading p { margin:0; color:#92a4c4; font-size:12px; }
+.na-admin-dashboard-user { display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid rgba(124,151,201,.15); border-radius:13px; background:rgba(13,25,46,.78); }
+.na-admin-user-avatar { width:33px; height:33px; display:grid; place-items:center; border-radius:10px; background:linear-gradient(145deg,#315fae,#558af0); color:white; font-size:12px; font-weight:900; }
+.na-admin-dashboard-user > span:nth-child(2) { display:grid; gap:3px; }
+.na-admin-dashboard-user b { color:#e6eeff; font-size:10px; }
+.na-admin-dashboard-user small { color:#8da3c9; font-size:9px; }
+.na-admin-dashboard-user button { display:flex; align-items:center; gap:5px; margin-left:6px; padding:7px 9px; border:1px solid rgba(131,156,204,.16); border-radius:8px; background:rgba(120,146,190,.08); color:#a3b8dc; font-size:9px; cursor:pointer; }
+.na-admin-dashboard-user button:disabled { opacity:.5; }
+.na-admin-live-banner { display:flex; align-items:center; gap:9px; width:max-content; max-width:100%; margin:0 0 17px; padding:8px 11px; border:1px solid rgba(51,177,128,.2); border-radius:999px; background:rgba(29,128,92,.09); color:#87d9b8; font-size:9px; font-weight:900; letter-spacing:.08em; }
+.na-admin-live-banner i { width:7px; height:7px; border-radius:50%; background:#4dcb98; box-shadow:0 0 11px #4dcb98; }
+.na-admin-portal-footer { display:flex; justify-content:center; align-items:center; gap:8px; padding:26px 0 6px; color:#657a9d; font-size:8px; font-weight:800; letter-spacing:.14em; }
+.na-admin-portal-footer span { color:#a9c1e9; }
+.na-admin-portal-footer i { width:3px; height:3px; border-radius:50%; background:#5a82c1; }
+.na-admin-spin { animation:na-admin-spin 1s linear infinite; }
+@keyframes na-admin-spin { to { transform:rotate(360deg); } }
+.na-admin-role-config { padding:15px; border:1px solid var(--separator); border-radius:13px; background:var(--surface1); }
+.na-admin-role-config-copy { color:var(--text3); font-size:11px; line-height:1.55; }
+.na-admin-role-config-guild { display:flex; align-items:center; gap:9px; padding:10px; border-radius:9px; background:var(--surface2); color:var(--text3); font-size:9px; }
+.na-admin-role-config-guild b { color:var(--text); font-variant-numeric:tabular-nums; }
+.na-admin-role-config-grid { display:grid; grid-template-columns:1fr 1fr auto; gap:9px; align-items:end; margin-top:12px; }
+.na-admin-role-config-grid label { display:grid; gap:6px; color:var(--text2); font-size:10px; }
+.na-admin-role-config-grid input { width:100%; min-width:0; border:1px solid var(--separator); border-radius:9px; padding:10px; background:var(--surface2); color:var(--text); font:inherit; font-size:11px; }
+.na-admin-role-config-note { display:flex; align-items:center; gap:7px; margin-top:10px; color:var(--text3); font-size:9px; }
+.na-admin-role-config-note svg { flex:0 0 auto; color:var(--blue); }
+@media (max-width: 760px) {
+  .na-admin-portal { padding:0 15px 20px; }
+  .na-admin-dashboard-heading { flex-direction:column; }
+  .na-admin-dashboard-user { width:100%; }
+  .na-admin-role-config-grid { grid-template-columns:1fr; }
+}
