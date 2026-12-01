@@ -198,7 +198,7 @@ function RecruiterDiscordRoleSettings({passkey,authRequest}:{passkey:string;auth
     }
   };
 
-  const validIds=/^\\d{15,22}$/.test(ownerRoleId.trim())&&/^\\d{15,22}$/.test(seniorRoleId.trim())&&ownerRoleId.trim()!==seniorRoleId.trim();
+  const validIds=/^\d{15,22}$/.test(ownerRoleId.trim())&&/^\d{15,22}$/.test(seniorRoleId.trim())&&ownerRoleId.trim()!==seniorRoleId.trim();
 
   return <section className="sa-section sa-discord-role-config">
     <div className="sa-section-head"><ShieldCheck size={16}/><b>Discord Role Verification</b><small>Required for /training/admin access</small></div>
