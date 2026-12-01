@@ -277,7 +277,9 @@ export function RecruiterAcademyOverview({
                     </span>
                     <span className="na-admin-exam-summary">
                       {exam
-                        ? <><b>{exam.score_points ?? Math.round(Number(exam.score_percent))} / {exam.max_score_points ?? 100} pts</b><small>Attempt #{exam.attempt_number}</small></>
+                        ? exam.score_points !== null && exam.score_points !== undefined
+                          ? <><b>{exam.score_points} / {exam.max_score_points ?? 100} pts</b><small>Attempt #{exam.attempt_number}</small></>
+                          : <><b>{Number(exam.score_percent).toFixed(1)}%</b><small>Legacy exam · Attempt #{exam.attempt_number}</small></>
                         : <><b>—</b><small>No final exam</small></>}
                     </span>
                     <span><em className={'na-admin-status-pill '+statusClass(item.profile.status)}>{statusLabel(item.profile.status)}</em></span>
@@ -350,7 +352,7 @@ export function RecruiterAcademyOverview({
                               <summary>View answer and ticket decisions</summary>
                               {(attempt.answers?.knowledge || []).map((answer) => (
                                 <div className="na-admin-answer-row" key={'k'+answer.display_index}>
-                                  <b>Knowledge Q{answer.display_index+1}</b><span>{answer.question}</span><small>{answer.selected_answer}</small><strong>{answer.points_awarded ?? 0}/{answer.max_points ?? 4} pts</strong>
+                                  <b>Knowledge Q{answer.display_index+1}</b><span>{answer.question}<small className={answer.is_correct===undefined?'':answer.is_correct?'is-correct':'is-incorrect'}>{answer.is_correct===undefined?'Selected: ':'Selected · '+(answer.is_correct?'CORRECT':'INCORRECT')+' · '}{answer.selected_answer}</small>{answer.is_correct===false&&<small className="na-admin-correct-answer">Correct answer: {answer.correct_answer||'Not available in this legacy attempt'}</small>}</span><strong>{answer.points_awarded ?? 0}/{answer.max_points ?? 4} pts</strong>
                                 </div>
                               ))}
                               {(attempt.answers?.simulation || []).map((answer) => (
