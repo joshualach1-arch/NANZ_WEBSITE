@@ -127,7 +127,7 @@ export default function RecruiterAdminPage() {
       setErrorMessage(err.message);
 
       if (err.code === 'discord_role_configuration_missing') setGate('configuration_missing');
-      else if (err.code === 'discord_guild_members_scope_required' || err.code === 'discord_oauth_token_missing') setGate('scope_missing');
+      else if (err.code === 'discord_guild_members_scope_required' || err.code === 'discord_oauth_token_missing' || err.code === 'discord_oauth_token_invalid') setGate('scope_missing');
       else if (err.code === 'discord_admin_role_required' || err.code === 'not_in_nanz_guild' || err.code === 'discord_identity_mismatch') setGate('denied');
       else setGate('error');
     }
@@ -302,7 +302,7 @@ export default function RecruiterAdminPage() {
             )}
 
             {gate === 'configuration_missing' && (
-              <a className="na-admin-gate-secondary" href="/#admin">Open existing Owner Admin setup <ArrowRight size={14}/></a>
+              <a className="na-admin-gate-secondary" href="/#admin" target="_blank" rel="noreferrer">Open existing Owner Admin setup <ArrowRight size={14}/></a>
             )}
             {gate === 'scope_missing' && <button className="na-admin-gate-secondary" type="button" onClick={()=>void reconnect()} disabled={busy}>Reconnect Discord <RefreshCw size={14}/></button>}
             {gate === 'denied' && <button className="na-admin-gate-secondary" type="button" onClick={()=>void supabase.auth.signOut()}>Use another Discord account <RefreshCw size={14}/></button>}
