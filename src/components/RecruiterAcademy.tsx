@@ -222,88 +222,11 @@ if(finalExamSession?.simulation){
  if(activeSimulationStep)simulationTranscript.push({role:'Applicant',name:activeSimulationStep.incoming.name,time:activeSimulationStep.incoming.time,text:activeSimulationStep.incoming.text});
  if(activeSimulationStep&&finalSimulationSent[simulationStepIndex]&&finalSimulationAnswers[simulationStepIndex-1]!==undefined){
   const option=activeSimulationStep.options[finalSimulationAnswers[simulationStepIndex-1]];
-  simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(31+simulationStepIndex*3).padStart(2,'0'),text:option.message});simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(32+simulationStepIndex*3).padStart(2,'0'),text:option.applicantReply});
+  simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(31+simulationStepIndex*3).padStart(2,'0'),text:option.message});
+  simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(32+simulationStepIndex*3).padStart(2,'0'),text:option.applicantReply});
  }
 }
-const chooseSimulationOption=(stepIndex:number,optionIndex:number)=>{
-  setFinalSimulationAnswers(current=>{
-    const next={...current,[stepIndex]:optionIndex};
-    for(let i=stepIndex+1;i<5;i++)delete next[i];
-    return next;
-  });
-  setFinalSimulationSent(current=>{
-    const next={...current};
-    for(let i=stepIndex;i<5;i++)delete next[i];
-    return next;
-  });
- };
- const sendSimulationResponse=()=>{
-  if(!finalExamSession)return;
-  const stepIndex=finalExamIndex-15;
-  if(stepIndex<0||stepIndex>=5||finalSimulationAnswers[stepIndex]===undefined)return;
-  setFinalSimulationSent(current=>({...current,[stepIndex]:true}));
-  if(stepIndex<4)setFinalExamIndex(16+stepIndex);
- };
- const submitFinalExam=async()=>{
-  if(!finalExamSession||Object.keys(finalExamAnswers).length!==15||Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length!==5)return;
-  setFinalExamSubmitting(true);setAuthError('');
-  try{
-    const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{
-      body:{
-        action:'final_submit',
-        session_id:finalExamSession.session_id,
-        answers:finalExamAnswers,
-        simulation_answers:finalSimulationAnswers
-      }
-    });
-    if(error||!data||data.error)throw new Error(data?.error||error?.message||'Your final examination could not be submitted.');
-    setFinalExamResult({
-      passed:Boolean(data.passed),
-      score_points:Number(data.score_points),
-      max_score_points:Number(data.max_score_points),
-      required_score_points:Number(data.required_score_points),
-      knowledge_points:Number(data.knowledge_points),
-      simulation_points:Number(data.simulation_points),
-      knowledge_correct:Number(data.knowledge_correct),
-      knowledge_total:Number(data.knowledge_total),
-      attempt_number:Number(data.attempt_number),
-      ticket_handling_assessment:data.ticket_handling_assessment==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',
-      ticket_handling_note:String(data.ticket_handling_note||''),
-      knowledge_breakdown:data.knowledge_breakdown||[],
-      simulation_breakdown:data.simulation_breakdown||[]
-    });
-    setFinalExamSession(null);
-    setFinalExamExpiresAt(0);
-    await loadAcademyAccount();
-  }catch(error:any){setAuthError(error?.message||'Final examination submission failed. Please try again.')}
-  finally{setFinalExamSubmitting(false)}
- };
- const simulationStepIndex=finalExamIndex-15;
- const activeSimulationStep=finalExamSession?.simulation?.steps?.[simulationStepIndex]||null;
- const simulationTranscript:any[]=[];
- if(finalExamSession?.simulation){
-   simulationTranscript.push(...finalExamSession.simulation.opening_messages);
-   for(let index=0;index<Math.max(0,simulationStepIndex);index++){
-     const step=finalExamSession.simulation.steps[index];
-     const picked=finalSimulationAnswers[index];
-     simulationTranscript.push({role:'Applicant',name:step.incoming.name,time:step.incoming.time,text:step.incoming.text});
-     if(finalSimulationSent[index]&&picked!==undefined){
-       const option=step.options[picked];
-       simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(18+index*3).padStart(2,'0'),text:option.message});
-       simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(19+index*3).padStart(2,'0'),text:option.applicantReply});
-     }
-   }
-   if(activeSimulationStep)simulationTranscript.push({role:'Applicant',name:activeSimulationStep.incoming.name,time:activeSimulationStep.incoming.time,text:activeSimulationStep.incoming.text});
-   if(activeSimulationStep&&finalSimulationSent[simulationStepIndex]&&finalSimulationAnswers[simulationStepIndex]!==undefined){
-     const currentOption=activeSimulationStep.options[finalSimulationAnswers[simulationStepIndex]];
-     simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(31+simulationStepIndex*3).padStart(2,'0'),text:currentOption.message});
-     simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(32+simulationStepIndex*3).padStart(2,'0'),text:currentOption.applicantReply});
-   }
-   if(simulationStepIndex===4&&finalSimulationSent[4]&&activeSimulationStep?.owner_reply){
-     simulationTranscript.push({role:'Owner',name:'NANZ Owner',time:'20:52',text:activeSimulationStep.owner_reply});
-   }
- }
- const finalKnowledgeComplete=Object.keys(finalExamAnswers).length===15;
+const finalKnowledgeComplete=Object.keys(finalExamAnswers).length===15;
 const finalEvidenceComplete=Object.keys(finalEvidenceAnswers).length===4;
 const finalSimulationComplete=Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length===5;
 const finalExamProgress=Object.keys(finalExamAnswers).length+Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length;
