@@ -1,6 +1,6 @@
 # NANZ Recruiter Administration
 
-The private Academy administration page is available at:
+The dedicated Recruitment Admin Dashboard is available at:
 
 `https://nanz-clan.com/training/admin`
 
@@ -36,3 +36,8 @@ Add `https://nanz-clan.com/training/admin` to the Supabase Auth URL Configuratio
 ## Admin dashboard
 
 After authorization the page displays the existing Supabase-backed Recruiter Academy Overview and the Final Examination Review queue. Owner and Senior Recruiter can inspect and approve/reject Final Exams; the broader staff-management controls remain Owner-only in the existing `/#admin` area.
+
+
+## Root application routing
+
+The root entrypoint `src/main.tsx` now matches `/training/admin` before the general `/training/*` Academy route. This ensures the Admin portal component is mounted directly and cannot be swallowed by the Academy route. The Admin portal branding and OAuth call-to-action explicitly identify this as the Recruitment Admin Dashboard, not the trainee Academy login.
