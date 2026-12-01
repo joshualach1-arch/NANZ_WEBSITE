@@ -121,23 +121,23 @@ const formatDate = (value?: string | null) => value
   ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
   : '—';
 
-const statusLabel = (status: string) => ({
+const statusLabel = (status: string) => (({
   trainee: 'In training',
   exam_passed: 'Awaiting approval',
   promotion_pending: 'Promotion pending',
   recruiter: 'Recruiter',
   senior_recruiter: 'Senior Recruiter',
   suspended: 'Suspended',
-}[status] || status.replace(/_/g, ' '));
+} as Record<string, string>)[status] || status.replace(/_/g, ' '));
 
-const statusClass = (status: string) => ({
+const statusClass = (status: string) => (({
   trainee: 'training',
   exam_passed: 'awaiting',
   promotion_pending: 'pending',
   recruiter: 'recruiter',
   senior_recruiter: 'senior',
   suspended: 'suspended',
-}[status] || 'neutral');
+} as Record<string, string>)[status] || 'neutral');
 
 function MetricCard({ icon: Icon, label, value, detail }: {
   icon: typeof Users;
