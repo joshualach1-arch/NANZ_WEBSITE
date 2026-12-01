@@ -8,6 +8,7 @@ import { DiscordAdmin } from '@/components/DiscordAdmin';
 import { PlayerProfileModal, type ProfileMember } from '@/components/PlayerProfile';
 import { JoinDiscordButton, DiscordCommunity } from '@/components/DiscordCommunity';
 import { ApplicationStatus } from '@/components/ApplicationStatus';
+import RecruiterAcademy from '@/components/RecruiterAcademy';
 import {
   Activity,
   AlertTriangle,
@@ -192,6 +193,8 @@ function SectionHeader({ kicker, title, accent, trailing }: { kicker: string; ti
 }
 
 function App() {
+  const isTrainingRoute = window.location.pathname === '/training' || window.location.pathname.startsWith('/training/');
+  if (isTrainingRoute) return <RecruiterAcademy />;
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
