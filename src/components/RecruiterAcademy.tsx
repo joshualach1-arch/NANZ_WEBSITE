@@ -96,12 +96,33 @@ export default function RecruiterAcademy(){
  const [answerRevealed,setAnswerRevealed]=useState(false);
  const [quizIndex,setQuizIndex]=useState(0);
  const [quizResult,setQuizResult]=useState<Record<string,{passed:boolean;score:number}>>({});
- const [finalExamSession,setFinalExamSession]=useState<{session_id:string;questions:{id:string;q:string;a:string[]}[]}|null>(null);
+ type FinalExamSession = {
+  session_id:string;
+  questions:{id:string;q:string;a:string[]}[];
+  simulation:{
+    case_title:string;
+    case_subtitle:string;
+    evidence:{label:string;status:string;detail:string}[];
+    opening_messages:{role:string;name:string;time:string;text:string}[];
+    steps:{
+      id:string;
+      title:string;
+      stage:string;
+      incoming:{name:string;time:string;text:string};
+      prompt:string;
+      options:{label:string;message:string;applicantReply:string}[];
+      owner_reply?:string;
+    }[];
+  };
+};
+const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(null);
  const [finalExamAnswers,setFinalExamAnswers]=useState<Record<number,number>>({});
+ const [finalSimulationAnswers,setFinalSimulationAnswers]=useState<Record<number,number>>({});
+ const [finalSimulationSent,setFinalSimulationSent]=useState<Record<number,boolean>>({});
  const [finalExamIndex,setFinalExamIndex]=useState(0);
  const [finalExamSubmitting,setFinalExamSubmitting]=useState(false);
  const [finalExamStarting,setFinalExamStarting]=useState(false);
- const [finalExamResult,setFinalExamResult]=useState<{passed:boolean;score_percent:number;attempt_number:number;correct_count:number;total_questions:number}|null>(null);
+ const [finalExamResult,setFinalExamResult]=useState<{passed:boolean;score_points:number;max_score_points:number;required_score_points:number;knowledge_points:number;simulation_points:number;knowledge_correct:number;knowledge_total:number;attempt_number:number}|null>(null);
  const [finalRetryUntil,setFinalRetryUntil]=useState(0);
  const [retryUntil,setRetryUntil]=useState<Record<string,number>>({});
  const [clockNow,setClockNow]=useState(Date.now());
