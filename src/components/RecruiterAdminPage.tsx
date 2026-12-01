@@ -32,15 +32,6 @@ async function callAdminFunction(
   action: string,
   payload: Record<string, unknown> = {},
 ) {
-  const providerToken = session.provider_token;
-  if (!providerToken) {
-    throw new AdminGateError(
-      'discord_oauth_token_missing',
-      'Discord did not provide an access token. Reconnect and approve the requested server membership permission.',
-      401,
-    );
-  }
-
   const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/nanz-admin-auth`, {
     method: 'POST',
     headers: {
@@ -51,7 +42,6 @@ async function callAdminFunction(
     body: JSON.stringify({
       action,
       ...payload,
-      discord_access_token: providerToken,
     }),
   });
   const result = await response.json().catch(() => null);
@@ -177,7 +167,7 @@ export default function RecruiterAdminPage() {
       provider: 'discord',
       options: {
         redirectTo: `${window.location.origin}/training/admin`,
-        scopes: 'identify guilds.members.read',
+        scopes: 'identify',
         queryParams: { prompt: 'consent' },
       },
     });
