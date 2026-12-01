@@ -16,6 +16,6 @@ import './cookie-consent.css';
 import './components/recruiter-academy.css';
 const mount=document.getElementById('root')!;
 const path=window.location.pathname.replace(/\/$/,'')||'/';
-const isVault=path.startsWith('/signed-vault'),isNanzVerify=path==='/verify',isAdmin=path==='/admin',isTraining=path==='/training';
+const isVault=path.startsWith('/signed-vault'),isNanzVerify=path==='/verify',isAdmin=path==='/admin',isTraining=path==='/training'||path.startsWith('/training/');
 const legalKind=path==='/privacy'?'privacy':path==='/terms'?'terms':null,isContact=path==='/contact';
 createRoot(mount).render(<StrictMode><>{isVault?<SignedVaultApp/>:isNanzVerify?<NanzVerifyPage/>:isAdmin?<AdminPage/>:isTraining?<RecruiterAcademy/>:legalKind?<LegalPage kind={legalKind}/>:isContact?<ContactPage/>:<App/>}<CookieConsent/></></StrictMode>);
