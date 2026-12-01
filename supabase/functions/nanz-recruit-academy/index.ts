@@ -394,7 +394,7 @@ Deno.serve(async req=>{
      const selected=Number(answers[displayIndex]);
      const question=finalQuestions[questionIndex];
      if(selected===question.c)knowledgeCorrect++;
-     return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected],points_awarded:selected===question.c?4:0,max_points:4};
+     return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected],correct_option:question.c,correct_answer:question.a[question.c],is_correct:selected===question.c,points_awarded:selected===question.c?4:0,max_points:4};
    });
 
    let simulationPoints=0;
