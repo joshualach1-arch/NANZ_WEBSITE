@@ -122,7 +122,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const [finalExamIndex,setFinalExamIndex]=useState(0);
  const [finalExamSubmitting,setFinalExamSubmitting]=useState(false);
  const [finalExamStarting,setFinalExamStarting]=useState(false);
- const [finalExamResult,setFinalExamResult]=useState<{passed:boolean;score_points:number;max_score_points:number;required_score_points:number;knowledge_points:number;simulation_points:number;knowledge_correct:number;knowledge_total:number;attempt_number:number}|null>(null);
+ const [finalExamResult,setFinalExamResult]=useState<{passed:boolean;score_points:number;max_score_points:number;required_score_points:number;knowledge_points:number;simulation_points:number;knowledge_correct:number;knowledge_total:number;attempt_number:number;ticket_handling_assessment:'meets_owner_standard'|'coaching_needed';ticket_handling_note:string}|null>(null);
  const [finalRetryUntil,setFinalRetryUntil]=useState(0);
  const [retryUntil,setRetryUntil]=useState<Record<string,number>>({});
  const [clockNow,setClockNow]=useState(Date.now());
@@ -211,7 +211,9 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
       simulation_points:Number(data.simulation_points),
       knowledge_correct:Number(data.knowledge_correct),
       knowledge_total:Number(data.knowledge_total),
-      attempt_number:Number(data.attempt_number)
+      attempt_number:Number(data.attempt_number),
+      ticket_handling_assessment:data.ticket_handling_assessment==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',
+      ticket_handling_note:String(data.ticket_handling_note||'')
     });
     setFinalExamSession(null);
     await loadAcademyAccount();
@@ -406,6 +408,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
     <div className="na-kicker">FINAL CERTIFICATION RESULT</div><h2>{finalExamResult.passed?'Recruiter Standard Achieved':'Certification Not Yet Achieved'}</h2>
     <div className="na-final-score-big"><strong>{finalExamResult.score_points}</strong><span>/ {finalExamResult.max_score_points} POINTS</span></div>
     <div className="na-final-breakdown"><div><span>Knowledge assessment</span><b>{finalExamResult.knowledge_points} / 60</b></div><div><span>Ticket simulation</span><b>{finalExamResult.simulation_points} / 40</b></div><div><span>Required to pass</span><b>{finalExamResult.required_score_points} / 100</b></div></div>
+    <div className={'na-final-owner-assessment '+(finalExamResult.ticket_handling_assessment==='meets_owner_standard'?'approved':'coaching')}><div><ShieldCheck size={18}/><span><b>SIMULATED OWNER ASSESSMENT · {finalExamResult.ticket_handling_assessment==='meets_owner_standard'?'HANDOVER APPROVED':'COACHING REQUIRED'}</b><small>{finalExamResult.ticket_handling_note}</small></span></div></div>
     <p>{finalExamResult.passed?'Your examination has been saved. An Owner or Senior Recruiter will now review the result before any Discord role is changed.':'Your answers and points have been saved. You may retry after the ten-minute cooldown, subject to the three-attempt limit.'}</p>
     <button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training')}}>Return to Academy <ArrowRight size={16}/></button>
    </section>:<section className="na-auth-panel glass-card"><h2>Final examination session closed</h2><p>Your exam session is no longer active. Return to the Academy to check your saved result or start another eligible attempt.</p><button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training');void loadAcademyAccount()}}>Return to Academy</button></section>}
