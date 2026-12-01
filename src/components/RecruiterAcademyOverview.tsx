@@ -299,6 +299,17 @@ export function RecruiterAcademyOverview({
                               <strong>{module.latest_attempt ? Number(module.latest_attempt.score_percent).toFixed(0)+'%' : '—'}</strong>
                               <small>Best score {module.best_score_percent ? module.best_score_percent.toFixed(0)+'%' : '—'} · {module.attempts.length} attempts · Required {module.pass_percent}%</small>
                               {module.latest_attempt && <small>Last attempt {formatDate(module.latest_attempt.attempted_at)} · {module.latest_attempt.passed ? 'Passed' : 'Failed'}</small>}
+                              {module.attempts.length > 0 && <details className="na-admin-module-history">
+                                <summary>View attempt history ({module.attempts.length})</summary>
+                                {module.attempts.map((attempt) => (
+                                  <div className="na-admin-module-attempt-row" key={attempt.id}>
+                                    <span>{formatDate(attempt.attempted_at)}</span>
+                                    <b>{Number(attempt.score_percent).toFixed(0)}%</b>
+                                    <em className={attempt.passed ? 'passed' : 'failed'}>{attempt.passed ? 'PASSED' : 'FAILED'}</em>
+                                    <small>{attempt.correct_count ?? '—'}/{attempt.total_questions ?? '—'} correct</small>
+                                  </div>
+                                ))}
+                              </details>}
                             </article>
                           ))}
                         </div>
@@ -311,15 +322,15 @@ export function RecruiterAcademyOverview({
                           <article className={'na-admin-exam-attempt '+(attempt.voided_at ? 'voided' : '')} key={attempt.id}>
                             <div className="na-admin-exam-head">
                               <b>Attempt #{attempt.attempt_number} {attempt.voided_at ? '· ARCHIVED' : ''}</b>
-                              <strong>{attempt.score_points ?? Math.round(Number(attempt.score_percent))} / {attempt.max_score_points ?? 100} pts</strong>
+                              <strong>{attempt.score_points !== null && attempt.score_points !== undefined ? attempt.score_points+' / '+(attempt.max_score_points ?? 100)+' pts' : Number(attempt.score_percent).toFixed(1)+'% · legacy'}</strong>
                               <em className={'na-admin-status-pill '+(attempt.voided_at ? 'neutral' : attempt.passed ? 'recruiter' : 'suspended')}>{attempt.voided_at ? 'VOIDED' : attempt.passed ? 'PASSED' : 'FAILED'}</em>
                               <small>{formatDate(attempt.submitted_at)}</small>
                             </div>
-                            <div className="na-admin-exam-breakdown">
-                              <span>Knowledge {attempt.knowledge_points ?? ((attempt.correct_count || 0)*4)}/60</span>
+                            {attempt.score_points !== null && attempt.score_points !== undefined ? <div className="na-admin-exam-breakdown">
+                              <span>Knowledge {attempt.knowledge_points ?? 0}/60</span>
                               <span>Ticket simulation {attempt.simulation_points ?? 0}/40</span>
                               <span>Pass mark {attempt.required_score_points ?? 85}/100</span>
-                            </div>
+                            </div> : <div className="na-admin-exam-breakdown legacy"><span>Legacy percentage exam · {attempt.correct_count ?? '—'}/{attempt.total_questions ?? '—'} correct</span></div>}
                             {attempt.voided_reason && <small className="na-admin-void-reason">Owner reset: {attempt.voided_reason}</small>}
                             <details>
                               <summary>View answer and ticket decisions</summary>
