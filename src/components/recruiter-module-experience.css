@@ -155,3 +155,47 @@
 .na-lesson-experience-window .na-result-panel{margin-top:23px}
 .na-lesson-experience-window .na-result-panel button{grid-column:1/-1;justify-self:start;margin-top:10px}
 @media(max-width:600px){.na-lesson-experience-window{padding:23px 17px}.na-lesson-activity{padding:15px}.na-activity-heading{flex-direction:column}.na-focused-footer{align-items:stretch;flex-direction:column}.na-focused-footer .na-lesson-next{width:100%;min-width:0}.na-focused-progress{padding:13px}.na-recommendation-top{flex-direction:column}}
+
+
+/* Module 01 focused quiz: compact prompt, legible answers and explicit answer review */
+.na-quiz-window{max-width:900px}
+.na-quiz-window-heading{margin:0 0 20px}
+.na-quiz-window-heading h2{margin:9px 0 7px;font-size:clamp(25px,3.8vw,34px);letter-spacing:-1px}
+.na-quiz-window-heading>p{margin:0;color:#9eafc3;font-size:12px;line-height:1.65}
+.na-quiz-window .na-lesson-activity{margin-top:19px}
+.na-quiz-window .na-activity-heading{align-items:center;margin-bottom:14px}
+.na-quiz-window .na-activity-heading h3{font-size:16px}
+.na-quiz-window .na-question-current{padding:9px 0 0}
+.na-quiz-window .na-question-current>b{font-size:17px;line-height:1.5}
+.na-quiz-window .na-question-hint{font-size:11px;margin:7px 0 14px}
+.na-quiz-window .na-activity-options label{position:relative;align-items:center;min-height:54px;padding:13px 15px;gap:12px;border:1px solid rgba(151,174,204,.16);border-radius:13px;background:linear-gradient(110deg,rgba(24,36,53,.86),rgba(15,22,34,.88));color:#d2deed;font-size:12px;line-height:1.55;cursor:pointer}
+.na-quiz-window .na-activity-options label:hover{transform:translateY(-1px);border-color:rgba(95,180,255,.4);background:rgba(24,61,96,.58)}
+.na-quiz-window .na-activity-options label.selected{border-color:rgba(69,169,255,.75);background:linear-gradient(110deg,rgba(20,88,145,.38),rgba(16,35,57,.95));box-shadow:inset 0 0 0 1px rgba(69,169,255,.13),0 5px 18px rgba(0,90,180,.1)}
+.na-quiz-window .na-activity-options label input{appearance:none;position:relative;width:17px;height:17px;flex:none;margin:0;border:1.5px solid #71869f;border-radius:50%;background:#0b1421}
+.na-quiz-window .na-activity-options label input:checked{border-color:#65c5ff;background:#168dff;box-shadow:inset 0 0 0 4px #10253b}
+.na-quiz-window .na-answer-letter{width:27px;height:27px;min-width:27px;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(255,255,255,.055);color:#a9c5e1;font-size:10px}
+.na-quiz-window .na-answer-copy{flex:1;min-width:0}
+.na-quiz-window .na-answer-state{display:inline-flex;align-items:center;gap:5px;flex:none;color:#75e0a1;font-size:8px;font-weight:900;letter-spacing:.55px}
+.na-quiz-window .na-answer-state>span{font-size:17px;line-height:12px;color:#ff8f91}
+.na-quiz-window .na-activity-options label.is-correct{border-color:rgba(65,205,128,.55);background:rgba(26,112,72,.17)}
+.na-quiz-window .na-activity-options label.is-correct .na-answer-letter{border-color:rgba(65,205,128,.3);background:rgba(65,205,128,.13);color:#8ce5ad}
+.na-quiz-window .na-activity-options label.is-wrong{border-color:rgba(255,115,115,.5);background:rgba(125,37,48,.16)}
+.na-quiz-window .na-activity-options label.is-wrong .na-answer-letter{border-color:rgba(255,115,115,.25);background:rgba(255,115,115,.1);color:#ffaaaa}
+.na-answer-feedback{margin-top:15px;padding:16px 17px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.035)}
+.na-answer-feedback.is-correct{border-color:rgba(65,205,128,.27);background:linear-gradient(120deg,rgba(25,112,72,.13),rgba(13,25,32,.7))}
+.na-answer-feedback.is-wrong{border-color:rgba(255,115,115,.25);background:linear-gradient(120deg,rgba(125,37,48,.13),rgba(25,19,27,.7))}
+.na-answer-feedback-title{margin-bottom:11px;color:#8ee4ad;font-size:12px;font-weight:900;letter-spacing:.2px}
+.na-answer-feedback.is-wrong .na-answer-feedback-title{color:#ffaaaa}
+.na-answer-feedback-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.055)}
+.na-answer-feedback-row>span{color:#8b9db2;font-size:10px}
+.na-answer-feedback-row>b{color:#e2ebf6;font-size:10px;line-height:1.55}
+.na-answer-feedback>p{margin:11px 0 0;padding-top:11px;border-top:1px solid rgba(255,255,255,.07);color:#b6c6d8;font-size:11px;line-height:1.7}
+.na-quiz-window .na-focused-footer{margin-top:18px;padding-top:16px}
+.na-quiz-window .na-focused-footer .na-lesson-next{min-width:190px}
+.na-quiz-window .na-focused-footer .na-lesson-next:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){
+ .na-quiz-window .na-activity-options label{align-items:flex-start;padding:12px;gap:9px}
+ .na-quiz-window .na-answer-state{font-size:7px}
+ .na-answer-feedback-row{grid-template-columns:1fr;gap:3px}
+ .na-quiz-window .na-focused-footer .na-lesson-next{width:100%}
+}
