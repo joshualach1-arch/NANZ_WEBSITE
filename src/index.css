@@ -1236,3 +1236,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .na-admin-gate-card { margin:54px auto; padding:26px 18px; }
   .na-admin-portal-footer { font-size:7px; letter-spacing:.12em; }
 }
+
+/* Correct / incorrect answer callouts in exam details */
+.na-final-answer-correct,.sa-academy-answer-record small.is-correct,.na-admin-answer-row small.is-correct {
+  color:#65dca7 !important; font-weight:800;
+}
+.na-final-answer-wrong,.sa-academy-answer-record small.is-incorrect,.na-admin-answer-row small.is-incorrect {
+  color:#ff8794 !important; font-weight:800;
+}
+.na-final-correct-answer,.sa-academy-correct-answer,.na-admin-correct-answer {
+  display:block; margin-top:4px; color:#7fcaad !important; font-size:9px !important; line-height:1.5;
+}
+.sa-academy-correct-answer { padding-left:2px; }
+.na-admin-correct-answer { color:#80cdb1 !important; }
