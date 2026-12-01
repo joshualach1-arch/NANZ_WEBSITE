@@ -217,3 +217,24 @@
 @media(max-width:850px){.na-outcome-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.na-intro-panel,.na-career{padding:22px}.na-module-grid{grid-template-columns:1fr}.na-module-tile>p{min-height:0}.na-career-steps article{align-items:flex-start}.na-career-steps article em{font-size:6px}}
 @media(max-width:440px){.na-outcome-grid{grid-template-columns:1fr 1fr}.na-module-tile-bottom{align-items:flex-start;flex-direction:column}.na-module-tile-bottom button{width:100%;justify-content:center}.na-career-steps article em{display:none}}
+
+/* Restored Discord OAuth and linked Academy account */
+.na-auth-panel{max-width:760px;margin:42px auto;padding:34px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.na-auth-panel h2{margin:0;color:#f5f8ff;font-size:clamp(24px,3vw,34px);letter-spacing:-.04em}
+.na-auth-panel p{max-width:580px;margin:0;color:#9aa9bd;line-height:1.7}
+.na-auth-icon{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:rgba(77,160,255,.13);color:#65c8ff}
+.na-auth-icon svg{width:26px;height:26px}
+.na-auth-panel .na-featured-button{margin-top:8px;display:inline-flex;align-items:center;justify-content:center;gap:12px}
+.na-auth-error{color:#ff858e!important;font-size:13px!important}
+.na-account-strip{margin:24px 0 30px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.na-account-details{display:flex;align-items:center;gap:14px;min-width:0}
+.na-account-details>div:nth-child(2){display:flex;flex-direction:column;gap:5px;min-width:0}
+.na-account-details b{color:#f3f7ff;font-size:15px;overflow-wrap:anywhere}
+.na-account-details small{color:#8493a8;font-size:11px}
+.na-account-avatar{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:50%;border:2px solid rgba(80,178,255,.6);background:#14263e}
+.na-account-initials{display:grid;place-items:center;color:#8bd7ff;font-weight:850;font-size:15px}
+.na-account-actions{display:flex;align-items:center;gap:14px}
+.na-account-actions>span{display:flex;align-items:center;gap:7px;color:#90a4bd;font-size:11px}
+.na-spin{animation:na-spin 1s linear infinite;color:#6dcaff}
+@keyframes na-spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.na-auth-panel{margin:26px auto;padding:24px 18px}.na-account-strip{padding:17px}.na-account-actions{width:100%;justify-content:space-between}.na-account-details{width:100%}}
