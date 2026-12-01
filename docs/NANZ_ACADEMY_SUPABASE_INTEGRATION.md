@@ -25,7 +25,7 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 | Function | Current version | JWT gateway |
 |---|---:|---|
 | `nanz-recruit-academy` | 15 | Off; validates Discord OAuth session or the bot shared-secret header in code |
-| `nanz-admin-auth` | 11 | On; validates admin session and Discord binding for Senior Recruiters |
+| `nanz-admin-auth` | 12 | On; validates admin session and Discord binding for Senior Recruiters |
 
 Both function sources are tracked in `supabase/functions/`. Their entrypoints are registered in `supabase/config.toml`.
 
@@ -98,3 +98,6 @@ The existing `nanz_discord_config.role_mapping` is currently empty, so these IDs
 The Supabase migrations and both Edge Functions are already applied to the connected production project. The 20-task Final Examination is being prepared in the feature branch `feature/nanz-final-exam-20-point-simulation`; it is not yet merged into `main`.
 
 The final Discord role-sync step cannot be verified until the bot source or deployment repository is available and the actual role IDs are configured.
+
+
+The `nanz-admin-auth` function also exposes an Owner/Senior-only `academy_overview` action used by the private Recruiter Administration dashboard. It returns trainee profiles, module attempts, Final Exam attempts, and current review state from Supabase; it does not expose a service-role key to the browser.
