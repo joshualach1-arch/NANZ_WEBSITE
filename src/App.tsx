@@ -375,7 +375,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (window.location.pathname.replace(/\\/+$/, '') === '/training/admin') return <RecruiterAdminPage />;
+  if (window.location.pathname === '/training/admin' || window.location.pathname === '/training/admin/') return <RecruiterAdminPage />;
   if (isTrainingRoute) return <RecruiterAcademy />;
   return (
     <div className="app">
