@@ -45,7 +45,7 @@ export default function RecruiterAcademy(){
  const [authLoading,setAuthLoading]=useState(true);
  const [academyLoading,setAcademyLoading]=useState(false);
  const [authError,setAuthError]=useState('');
- const [activeView,setActiveView]=useState<'home'|'modules'|'lesson'>('home');
+ const [activeView,setActiveView]=useState<'home'|'modules'|'lesson'|'quiz'>('home');
  const [moduleId,setModuleId]=useState('fundamentals');
  const [chapter,setChapter]=useState(0);
  const [read,setRead]=useState<Record<string,number[]>>({});
