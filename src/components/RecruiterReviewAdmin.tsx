@@ -141,15 +141,31 @@ export function RecruiterReviewAdmin({
             {item.status === 'pending' ? 'AWAITING REVIEW' : item.status.toUpperCase()}
           </span>
         </div>
-        <div className="sa-academy-review-metrics sa-academy-review-points">
-          <div><strong>{item.exam.score_points ?? Math.round(Number(item.exam.score_percent))} / {item.exam.max_score_points ?? 100}</strong><small>TOTAL POINTS</small></div>
-          <div><strong>{item.exam.knowledge_points ?? ((item.exam.correct_count || 0) * 4)} / 60</strong><small>KNOWLEDGE</small></div>
-          <div><strong>{item.exam.simulation_points ?? 0} / 40</strong><small>TICKET SIMULATION</small></div>
-        </div>
-        <div className="sa-academy-review-meta">
-          <span>Pass mark · {item.exam.required_score_points ?? 85} / 100 points</span>
-          <span>Attempt #{item.exam.attempt_number}</span>
-        </div>
+        {item.exam.score_points !== undefined && item.exam.score_points !== null ? (
+          <>
+            <div className="sa-academy-review-metrics sa-academy-review-points">
+              <div><strong>{item.exam.score_points} / {item.exam.max_score_points ?? 100}</strong><small>TOTAL POINTS</small></div>
+              <div><strong>{item.exam.knowledge_points ?? 0} / 60</strong><small>KNOWLEDGE</small></div>
+              <div><strong>{item.exam.simulation_points ?? 0} / 40</strong><small>TICKET SIMULATION</small></div>
+            </div>
+            <div className="sa-academy-review-meta">
+              <span>Pass mark · {item.exam.required_score_points ?? 85} / 100 points</span>
+              <span>Attempt #{item.exam.attempt_number}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="sa-academy-review-metrics sa-academy-review-points sa-academy-review-legacy">
+              <div><strong>{Number(item.exam.score_percent).toFixed(1)}%</strong><small>LEGACY PERCENTAGE SCORE</small></div>
+              <div><strong>{item.exam.correct_count} / {item.exam.total_questions}</strong><small>CORRECT ANSWERS</small></div>
+              <div><strong>#{item.exam.attempt_number}</strong><small>ATTEMPT</small></div>
+            </div>
+            <div className="sa-academy-review-meta">
+              <span>Legacy percentage-based examination</span>
+              <span>Submitted {dateLabel(item.exam.submitted_at)}</span>
+            </div>
+          </>
+        )}
         <div className="sa-academy-review-meta">
           <span><Clock3 size={13}/> Submitted {dateLabel(item.exam.submitted_at)}</span>
           <span>Review opened {dateLabel(item.created_at)}</span>
