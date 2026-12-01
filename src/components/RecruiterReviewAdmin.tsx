@@ -5,7 +5,7 @@ type AuthRequest = (action: string, payload?: Record<string, string>) => Promise
 
 type ReviewItem = {
   id: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   created_at: string;
   reviewed_at: string | null;
   reviewer_username: string | null;
@@ -125,7 +125,7 @@ export function RecruiterReviewAdmin({
             <b>{item.profile.discord_username || 'NANZ Trainee'}</b>
             <small>Discord ID · {item.profile.discord_user_id}</small>
           </div>
-          <span className={'sa-academy-review-state ' + (item.status === 'approved' ? 'approved' : item.status === 'rejected' ? 'rejected' : 'pending')}>
+          <span className={'sa-academy-review-state ' + (item.status === 'approved' ? 'approved' : item.status === 'rejected' ? 'rejected' : item.status === 'cancelled' ? 'cancelled' : 'pending')}>
             {item.status === 'pending' ? 'AWAITING REVIEW' : item.status.toUpperCase()}
           </span>
         </div>
