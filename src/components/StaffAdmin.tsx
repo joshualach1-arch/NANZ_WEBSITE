@@ -82,7 +82,11 @@ export function StaffAdmin() {
     setStatus({ok:null,err:null});
     const {error}=await supabase.auth.signInWithOAuth({
       provider:'discord',
-      options:{redirectTo:window.location.href}
+      options:{
+        redirectTo:window.location.origin+'/#admin',
+        scopes:'identify guilds.members.read',
+        queryParams:{prompt:'consent'}
+      }
     });
     if(error)setStatus({ok:null,err:error.message});
   };
