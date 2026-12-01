@@ -231,7 +231,7 @@ export default function RecruiterAdminPage() {
         <header className="na-admin-portal-nav">
           <a className="na-admin-portal-brand" href="/training" aria-label="Back to NANZ Academy">
             <img src="/image.png" alt="NANZ"/>
-            <span>NANZ <b>ACADEMY</b></span>
+            <span>NANZ <b>RECRUITMENT ADMIN</b></span>
           </a>
           <a href="/training" className="na-admin-back-link">Back to Academy <ArrowRight size={14}/></a>
         </header>
@@ -240,8 +240,8 @@ export default function RecruiterAdminPage() {
           <>
             <section className="na-admin-portal-heading">
               <div>
-                <span className="na-admin-portal-kicker"><ShieldCheck size={14}/> PRIVATE NANZ STAFF AREA</span>
-                <h1>Recruitment <span>Administration.</span></h1>
+                <span className="na-admin-portal-kicker"><ShieldCheck size={14}/> NANZ RECRUITMENT ADMINISTRATION</span>
+                <h1>Recruitment Admin <span>Dashboard.</span></h1>
                 <p>Monitor recruiter development, inspect examination results and review certification requests.</p>
               </div>
               <div className="na-admin-portal-session">
@@ -277,7 +277,7 @@ export default function RecruiterAdminPage() {
                 ? <LoaderCircle className="na-admin-gate-spinner"/>
                 : gate === 'denied' ? <XCircle/> : <LockKeyhole/>}
             </div>
-            <span className="na-admin-portal-kicker">RESTRICTED ACCESS · DISCORD VERIFICATION</span>
+            <span className="na-admin-portal-kicker">NANZ RECRUITMENT ADMIN · RESTRICTED STAFF ACCESS</span>
             <h1>{gate === 'checking' || gate === 'loading'
               ? 'Verifying your access.'
               : gate === 'denied'
@@ -286,7 +286,7 @@ export default function RecruiterAdminPage() {
                   ? 'Role verification is not configured yet.'
                   : gate === 'scope_missing'
                     ? 'Additional Discord permission required.'
-                    : 'Sign in to continue.'}</h1>
+                    : 'Admin Dashboard Login.'}</h1>
             <p>{gate === 'checking' || gate === 'loading'
               ? 'Checking your Discord identity, NANZ server membership and current staff role.'
               : gate === 'denied'
@@ -295,7 +295,7 @@ export default function RecruiterAdminPage() {
                   ? 'The Owner and Senior Recruiter Discord role IDs have not been saved in NANZ settings. Configure both role IDs in the existing Owner Admin area, then return here.'
                   : gate === 'scope_missing'
                     ? 'The role check needs permission to read your membership in the NANZ Discord server. Reconnect Discord and approve the requested permission.'
-                    : 'Continue with Discord. NANZ will verify your account and its current server role before loading any administrative data.'}</p>
+                    : 'Sign in with your NANZ Discord account. Access is granted only after the server verifies your Owner or Senior Recruiter role.'}</p>
 
             {(gate === 'configuration_missing' || gate === 'scope_missing' || gate === 'denied' || gate === 'error') && errorMessage && (
               <div className={'na-admin-gate-message '+(gate==='denied'?'warning':'')}>{errorMessage}</div>
@@ -318,7 +318,7 @@ export default function RecruiterAdminPage() {
             ) : (
               <button type="button" className="na-admin-gate-primary" onClick={()=>void signInWithDiscord()} disabled={busy || gate === 'checking' || gate === 'loading'}>
                 {busy ? <LoaderCircle className="na-admin-gate-spinner"/> : <LogIn size={17}/>}
-                Continue with Discord
+                Sign in to Admin Dashboard
                 <ArrowRight size={16}/>
               </button>
             )}
