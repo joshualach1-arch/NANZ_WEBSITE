@@ -127,7 +127,44 @@ Deno.serve(async req=>{
    }
 
    if(action==="bot_reset_exam"){
-     return json({error:"exam_history_is_preserved; use an explicit unlock workflow"},409);
+     const {data:profile}=await admin.from("nanz_recruiter_profiles")
+       .select("id,status").eq("discord_user_id",discordId).maybeSingle();
+     if(!profile)return json({error:"profile_not_found"},404);
+     if(!["trainee","exam_passed"].includes(profile.status))return json({error:"profile_not_resettable"},409);
+     const reviewerDiscordId=String(body.approved_by||"");
+     if(!/^\\d{15,22}$/.test(reviewerDiscordId))return json({error:"owner_actor_required"},400);
+     const reason=String(body.reason||"Owner-authorized exam reset").slice(0,1000);
+     const now=new Date().toISOString();
+     const {error:attemptError}=await admin.from("nanz_recruiter_exam_attempts").update({
+       voided_at:now,voided_by:reviewerDiscordId,voided_reason:reason
+     }).eq("recruiter_id",profile.id).is("voided_at",null);
+     if(attemptError)return json({error:"exam_attempt_archive_failed"},500);
+     const {error:reviewError}=await admin.from("nanz_recruiter_exam_reviews").update({
+       status:"cancelled",
+       reviewer_username:"Owner reset via NANZ bot",
+       reviewer_role:"owner",
+       reviewer_discord_id:reviewerDiscordId,
+       decision_note:reason,
+       reviewed_at:now
+     }).eq("recruiter_id",profile.id).eq("status","pending");
+     if(reviewError)return json({error:"pending_review_cancel_failed"},500);
+     const {error:sessionError}=await admin.from("nanz_recruiter_exam_sessions").update({
+       expires_at:now
+     }).eq("recruiter_id",profile.id).is("submitted_at",null);
+     if(sessionError)return json({error:"exam_sessions_expire_failed"},500);
+     const {error:profileError}=await admin.from("nanz_recruiter_profiles").update({
+       status:"trainee",owner_approved_at:null,owner_approved_by:null,owner_notified_at:null,
+       promotion_discord_synced_at:null,promotion_discord_sync_error:null,updated_at:now
+     }).eq("id",profile.id);
+     if(profileError)return json({error:"profile_reset_failed"},500);
+     const {error:auditError}=await admin.from("nanz_recruiter_audit_logs").insert({
+       actor_discord_id:reviewerDiscordId,
+       action:"OWNER_RESET_EXAM_ATTEMPTS",
+       target_ref:discordId,
+       details:{reason,attempts_archived:true}
+     });
+     if(auditError)return json({error:"audit_log_failed"},500);
+     return json({ok:true,attempts_archived:true,profile_status:"trainee"});
    }
    return json({error:"unknown_bot_action"},400);
  }
@@ -151,7 +188,7 @@ Deno.serve(async req=>{
      .select("module_slug,score_percent,passed,correct_count,total_questions,attempted_at").eq("recruiter_id",profile.id).order("attempted_at",{ascending:false});
    if(attemptErr)return json({error:"module_history_load_failed"},500);
    const {data:exams,error:examErr}=await admin.from("nanz_recruiter_exam_attempts")
-     .select("id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at")
+     .select("id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,voided_at,voided_by,voided_reason")
      .eq("recruiter_id",profile.id).order("attempt_number");
    if(examErr)return json({error:"exam_history_load_failed"},500);
    const {data:reviews}=await admin.from("nanz_recruiter_exam_reviews")
@@ -168,7 +205,8 @@ Deno.serve(async req=>{
      }
    }
    let finalRetryAfter=null;
-   const lastExam=(exams||[]).slice(-1)[0];
+   const activeExams=(exams||[]).filter(attempt=>!attempt.voided_at);
+   const lastExam=activeExams[activeExams.length-1];
    if(lastExam&&!lastExam.passed){
      const until=new Date(lastExam.submitted_at).getTime()+10*60*1000;
      if(until>Date.now())finalRetryAfter=new Date(until).toISOString();
@@ -230,8 +268,8 @@ Deno.serve(async req=>{
    const done=new Set((completed||[]).map(x=>x.module_slug));
    if(modules.some(m=>!done.has(m.slug)))return json({error:"modules_incomplete"},409);
    const {data:exams,error:examsError}=await admin.from("nanz_recruiter_exam_attempts")
-     .select("attempt_number,passed,submitted_at").eq("recruiter_id",profile.id)
-     .order("attempt_number",{ascending:false}).limit(1);
+     .select("attempt_number,passed,submitted_at,voided_at").eq("recruiter_id",profile.id)
+     .is("voided_at",null).order("attempt_number",{ascending:false}).limit(1);
    if(examsError)return json({error:"exam_history_failed"},500);
    if(exams?.[0]?.passed)return json({error:"already_passed"},409);
    if((exams?.[0]?.attempt_number||0)>=3)return json({error:"owner_unlock_required"},403);
