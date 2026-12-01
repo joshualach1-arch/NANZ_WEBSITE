@@ -1186,7 +1186,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .na-admin-portal-content .na-admin-module-detail,.na-admin-portal-content .na-admin-exam-attempt { background:rgba(18,29,46,.7); }
 .na-admin-portal-review-divider { display:flex; justify-content:space-between; align-items:end; padding:22px 0 0; margin-top:10px; border-top:1px solid rgba(129,158,195,.15); }
 .na-admin-portal-review-divider p { margin:7px 0 0; color:#8d9db4; font-size:11px; line-height:1.5; }
-.na-admin-portal-content > .sa-academy-review-admin { padding:18px; border:1px solid rgba(120,151,192,.19); border-radius:18px; background:rgba(10,16,27,.88); }
+.na-admin-portal-content > .sa-academy-admin { padding:18px; border:1px solid rgba(120,151,192,.19); border-radius:18px; background:rgba(10,16,27,.88); }
 .na-admin-portal-footer { padding:20px 0 5px; text-align:center; color:#dbe5f4; font-size:9px; font-weight:900; letter-spacing:.18em; }
 .na-admin-portal-footer span { color:#64758d; }
 .na-admin-gate-card {
@@ -1249,3 +1249,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .sa-academy-correct-answer { padding-left:2px; }
 .na-admin-correct-answer { color:#80cdb1 !important; }
+
+.na-admin-portal-content > .sa-academy-admin {
+  padding:18px; border:1px solid rgba(120,151,192,.19);
+  border-radius:18px; background:rgba(10,16,27,.88);
+}
+.na-admin-portal-content .sa-academy-admin .sa-academy-review-card {
+  background:rgba(17,29,46,.78);
+  border-color:rgba(132,163,203,.16);
+}
+.na-admin-portal-content .sa-academy-admin .sa-academy-review-actions textarea {
+  background:rgba(6,13,22,.86);
+}
+.sa-academy-review-legacy > div strong { color:#b5c5da; }
+.sa-academy-review-legacy > div small { color:#90a0b7; }
