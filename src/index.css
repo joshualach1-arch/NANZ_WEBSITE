@@ -1803,7 +1803,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .na-admin-modal-backdrop { align-items:flex-end; padding:0; }
   .na-admin-dossier { width:100%; max-height:96vh; border-radius:22px 22px 0 0; border-bottom:0; }
   .na-admin-dossier-hero { flex-wrap:wrap; gap:13px; padding:17px; }
-  .na-admin-avatar-xl { width:67px; height:67px; }
+  .na-avatar-xl { width:67px; height:67px; }
   .na-admin-dossier-role-box { flex:1 1 100%; max-width:none; margin-left:79px; }
   .na-admin-dossier-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); padding:11px 14px; }
   .na-admin-dossier-tabs { overflow:auto; padding:8px 12px; }
@@ -1825,7 +1825,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .na-admin-dossier-topbar { padding:12px 14px; }
   .na-admin-dossier-topbar .na-admin-v2-eyebrow { font-size:6px; }
   .na-admin-dossier-hero { padding:14px; }
-  .na-admin-avatar-xl { width:58px; height:58px; }
+  .na-avatar-xl { width:58px; height:58px; }
   .na-admin-dossier-identity h2 { font-size:22px; }
   .na-admin-dossier-identity p { font-size:8px; }
   .na-admin-dossier-kpis article { padding:9px; }
