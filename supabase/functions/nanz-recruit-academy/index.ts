@@ -432,7 +432,7 @@ if(action==="final_submit"){
  });
  const simulationItems=[{step_id:"evidence_integrity_desk",display_index:0,stage:"EVIDENCE TRIAGE",title:"Evidence Integrity Desk",selected_label:String(evidenceCorrect)+"/4 evidence classifications correct",points_awarded:evidencePoints,max_points:8,evidence_breakdown:evidenceItems},...chatItems];
  const simulationPoints=evidencePoints+chatPoints,knowledgePoints=knowledgeCorrect*4,totalPoints=knowledgePoints+simulationPoints;
- const ownerVerdict=simulationPoints>=34?"approved":simulationPoints>=26?"conditional":"rejected";
+ const ownerVerdict=simulationPoints>=34?"approved":simulationPoints>=25?"conditional":"rejected";
  const ownerFeedback=ownerVerdict==="approved"
   ?"SIMULATED OWNER REVIEW · APPROVED. Your evidence classifications were accurate, the account and date checks were handled carefully, private information stayed protected and your final handover respected Trainee authority. The corrected account-linked evidence has now been checked by leadership. Application approved — Kai is now an official NANZ Clan member. Excellent work."
   :ownerVerdict==="conditional"
