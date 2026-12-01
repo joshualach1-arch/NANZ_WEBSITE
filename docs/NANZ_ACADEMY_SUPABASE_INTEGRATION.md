@@ -10,7 +10,7 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 - Module passing threshold: 80%.
 - Failed module attempts have a server-enforced 10-minute retry cooldown.
 - Final examination: 20 assessed tasks, with 15 randomized knowledge questions (4 points each = 60) followed by five sequential Discord-style ticket-simulation decisions (up to 8 points each = 40). Maximum score: 100 points; pass mark: 85 points. The exam session is single-use and expires after 45 minutes. A maximum of three active attempts is allowed, with a 10-minute retry cooldown after a failed attempt.
-- The ticket simulation records each selected reply and the applicant's scripted response. The simulated Owner assessment is shown only after submission and is based on the simulation score; it is not a real recruitment decision or promotion.
+- The ticket simulation records each selected reply, the applicant's scripted response and the points earned for each decision. The simulated Owner assessment is shown only after submission and is persisted with the attempt; it is not a real recruitment decision or promotion. Task-level points are visible to the trainee and reviewers only after submission.
 - Final attempts store question and answer snapshots, selected options, simulation replies, total points, knowledge points, simulation points, attempt number and submission time.
 - A successful final exam creates a pending row in `public.nanz_recruiter_exam_reviews` and changes the trainee profile to `exam_passed`.
 - Owner and Senior Recruiter accounts may approve or reject a pending final exam. Decisions are recorded with reviewer account, role, Discord ID, timestamp and note.
@@ -24,7 +24,7 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 
 | Function | Current version | JWT gateway |
 |---|---:|---|
-| `nanz-recruit-academy` | 13 | Off; validates Discord OAuth session or the bot shared-secret header in code |
+| `nanz-recruit-academy` | 15 | Off; validates Discord OAuth session or the bot shared-secret header in code |
 | `nanz-admin-auth` | 11 | On; validates admin session and Discord binding for Senior Recruiters |
 
 Both function sources are tracked in `supabase/functions/`. Their entrypoints are registered in `supabase/config.toml`.
