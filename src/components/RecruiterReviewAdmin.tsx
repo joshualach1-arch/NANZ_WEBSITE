@@ -18,12 +18,22 @@ type ReviewItem = {
   };
   exam: {
     score_percent: number;
+    score_points?: number;
+    max_score_points?: number;
+    required_score_points?: number;
+    knowledge_points?: number;
+    simulation_points?: number;
     passed: boolean;
     attempt_number: number;
     correct_count: number;
     total_questions: number;
     submitted_at: string;
-    answers?: { items?: { question_index: number; display_index: number; question?: string; choices?: string[]; selected_option: number; selected_answer?: string }[] };
+    answers?: {
+      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; points_awarded?:number; max_points?:number }[];
+      simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; incoming?:string; options?:string[]; selected_option:number; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[];
+      ticket_handling_assessment?: 'meets_owner_standard'|'coaching_needed';
+      ticket_handling_note?: string;
+    };
   };
 };
 
@@ -116,7 +126,8 @@ export function RecruiterReviewAdmin({
   };
 
   const ReviewCard = ({ item, isPending }: { item: ReviewItem; isPending: boolean }) => {
-    const answers = item.exam.answers?.items ?? [];
+    const knowledgeAnswers = item.exam.answers?.knowledge ?? [];
+    const simulationAnswers = item.exam.answers?.simulation ?? [];
     const answerLetter = (value: number) => String.fromCharCode(65 + value);
     return (
       <article className="sa-academy-review-card" key={item.id}>
@@ -129,27 +140,44 @@ export function RecruiterReviewAdmin({
             {item.status === 'pending' ? 'AWAITING REVIEW' : item.status.toUpperCase()}
           </span>
         </div>
-        <div className="sa-academy-review-metrics">
-          <div><strong>{Number(item.exam.score_percent).toFixed(2)}%</strong><small>FINAL SCORE</small></div>
-          <div><strong>{item.exam.correct_count}/{item.exam.total_questions}</strong><small>CORRECT ANSWERS</small></div>
-          <div><strong>#{item.exam.attempt_number}</strong><small>EXAM ATTEMPT</small></div>
+        <div className="sa-academy-review-metrics sa-academy-review-points">
+          <div><strong>{item.exam.score_points ?? Math.round(Number(item.exam.score_percent))} / {item.exam.max_score_points ?? 100}</strong><small>TOTAL POINTS</small></div>
+          <div><strong>{item.exam.knowledge_points ?? ((item.exam.correct_count || 0) * 4)} / 60</strong><small>KNOWLEDGE</small></div>
+          <div><strong>{item.exam.simulation_points ?? 0} / 40</strong><small>TICKET SIMULATION</small></div>
+        </div>
+        <div className="sa-academy-review-meta">
+          <span>Pass mark · {item.exam.required_score_points ?? 85} / 100 points</span>
+          <span>Attempt #{item.exam.attempt_number}</span>
         </div>
         <div className="sa-academy-review-meta">
           <span><Clock3 size={13}/> Submitted {dateLabel(item.exam.submitted_at)}</span>
           <span>Review opened {dateLabel(item.created_at)}</span>
         </div>
-        {answers.length > 0 && (
+        {(knowledgeAnswers.length > 0 || simulationAnswers.length > 0) && (
           <details className="sa-academy-answer-details">
-            <summary>View saved answer record ({answers.length} answers)</summary>
-            <div className="sa-academy-answer-record">
-              {answers.map((answer) => (
-                <div key={answer.display_index}>
+            <summary>View saved answer record ({knowledgeAnswers.length} knowledge · {simulationAnswers.length} ticket decisions)</summary>
+            {knowledgeAnswers.length > 0 && <div className="sa-academy-answer-record">
+              <b className="sa-academy-answer-section">KNOWLEDGE ASSESSMENT</b>
+              {knowledgeAnswers.map((answer) => (
+                <div key={'k-'+answer.display_index}>
                   <b>Q{answer.question_index + 1}</b>
                   <span>{answer.question || 'Question record'}</span>
-                  <small>Selected: {answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))}</small>
+                  <small>Selected: {answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 4} pts</small>
                 </div>
               ))}
-            </div>
+            </div>}
+            {item.exam.answers?.ticket_handling_assessment && <div className={'sa-academy-owner-assessment '+(item.exam.answers.ticket_handling_assessment==='meets_owner_standard'?'approved':'coaching')}><b>SIMULATED OWNER ASSESSMENT · {item.exam.answers.ticket_handling_assessment==='meets_owner_standard'?'HANDOVER APPROVED':'COACHING REQUIRED'}</b><small>{item.exam.answers.ticket_handling_note}</small></div>}
+            {simulationAnswers.length > 0 && <div className="sa-academy-simulation-record">
+              <b className="sa-academy-answer-section">LIVE TICKET SIMULATION</b>
+              {simulationAnswers.map((answer) => (
+                <div key={answer.step_id}>
+                  <span className="sa-academy-sim-stage">{answer.stage || answer.step_id}</span>
+                  <b>{answer.prompt || 'Decision'}</b>
+                  <small>Selected: {answer.selected_label || answer.selected_message || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 8} pts</small>
+                  {answer.applicant_reply && <p>Applicant reply: {answer.applicant_reply}</p>}
+                </div>
+              ))}
+            </div>}
           </details>
         )}
         {isPending ? (

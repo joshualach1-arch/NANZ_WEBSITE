@@ -9,8 +9,9 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 - Module attempts store the selected answers, question text, answer options, correctness, correct count, total questions, score and timestamp in `public.nanz_recruiter_module_attempts`.
 - Module passing threshold: 80%.
 - Failed module attempts have a server-enforced 10-minute retry cooldown.
-- Final examination: 15 questions, shuffled order, 45-minute single-use exam session, 85% passing score, maximum three attempts, 10-minute retry cooldown after a failed attempt.
-- Final attempts store question and answer snapshots, selected options, correctness, score, attempt number and submission time.
+- Final examination: 20 assessed tasks, with 15 randomized knowledge questions (4 points each = 60) followed by five sequential Discord-style ticket-simulation decisions (up to 8 points each = 40). Maximum score: 100 points; pass mark: 85 points. The exam session is single-use and expires after 45 minutes. A maximum of three active attempts is allowed, with a 10-minute retry cooldown after a failed attempt.
+- The ticket simulation records each selected reply, the applicant's scripted response and the points earned for each decision. The simulated Owner assessment is shown only after submission and is persisted with the attempt; it is not a real recruitment decision or promotion. Task-level points are visible to the trainee and reviewers only after submission.
+- Final attempts store question and answer snapshots, selected options, simulation replies, total points, knowledge points, simulation points, attempt number and submission time.
 - A successful final exam creates a pending row in `public.nanz_recruiter_exam_reviews` and changes the trainee profile to `exam_passed`.
 - Owner and Senior Recruiter accounts may approve or reject a pending final exam. Decisions are recorded with reviewer account, role, Discord ID, timestamp and note.
 - Approvals change the trainee profile to `promotion_pending`. The profile changes to `recruiter` only after the bot confirms that Discord role synchronization succeeded.
@@ -23,8 +24,8 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 
 | Function | Current version | JWT gateway |
 |---|---:|---|
-| `nanz-recruit-academy` | 9 | Off; validates Discord OAuth session or the bot shared-secret header in code |
-| `nanz-admin-auth` | 9 | On; validates admin session and Discord binding for Senior Recruiters |
+| `nanz-recruit-academy` | 15 | Off; validates Discord OAuth session or the bot shared-secret header in code |
+| `nanz-admin-auth` | 11 | On; validates admin session and Discord binding for Senior Recruiters |
 
 Both function sources are tracked in `supabase/functions/`. Their entrypoints are registered in `supabase/config.toml`.
 
@@ -94,6 +95,6 @@ The existing `nanz_discord_config.role_mapping` is currently empty, so these IDs
 
 ## Deployment status
 
-The Supabase migrations and both Edge Functions are already applied to the connected production project. Website code and migration source files are committed to the feature branch `feature/nanz-academy-persistent-exam-review`; they are not yet merged into `main`.
+The Supabase migrations and both Edge Functions are already applied to the connected production project. The 20-task Final Examination is being prepared in the feature branch `feature/nanz-final-exam-20-point-simulation`; it is not yet merged into `main`.
 
 The final Discord role-sync step cannot be verified until the bot source or deployment repository is available and the actual role IDs are configured.
