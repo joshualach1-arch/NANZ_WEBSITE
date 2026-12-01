@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '../lib/supabase';
-import {BookOpen,ShieldCheck,LogIn,LogOut,GraduationCap,CheckCircle2,LockKeyhole,ArrowUpRight,UserRound,Discord,ChevronRight,Sparkles,Clock3,Target} from 'lucide-react';
+import {BookOpen,ShieldCheck,LogIn,LogOut,GraduationCap,CheckCircle2,LockKeyhole,ArrowUpRight,ChevronRight,Clock3,Target} from 'lucide-react';
 
 const MODULE_ORDER=['fundamentals','evaluation','ticket-management','advanced-decisions'];
 const quiz:any={
