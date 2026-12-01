@@ -303,7 +303,7 @@ export default function RecruiterAdminPage() {
             {gate === 'denied' && <button className="na-admin-gate-secondary" type="button" onClick={()=>void supabase.auth.signOut()}>Use another Discord account <RefreshCw size={14}/></button>}
 
             {gate === 'configuration_missing' && session ? (
-              <button type="button" className="na-admin-gate-primary" onClick={()=>void authenticate(session)} disabled={busy || gate === 'checking'}>
+              <button type="button" className="na-admin-gate-primary" onClick={()=>void authenticate(session)} disabled={busy}>
                 <RefreshCw size={16}/> Retry role verification <ArrowRight size={16}/>
               </button>
             ) : gate === 'scope_missing' ? (
