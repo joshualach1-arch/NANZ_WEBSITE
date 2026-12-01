@@ -238,3 +238,10 @@
 .na-spin{animation:na-spin 1s linear infinite;color:#6dcaff}
 @keyframes na-spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.na-auth-panel{margin:26px auto;padding:24px 18px}.na-account-strip{padding:17px}.na-account-actions{width:100%;justify-content:space-between}.na-account-details{width:100%}}
+
+/* Academy status card: keep account actions inside the hero card */
+.na-console-user .na-account-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%}
+.na-console-signout{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:4px 2px;color:#91a1b7;font-size:9px;font-weight:650;white-space:nowrap;transition:color .2s ease}
+.na-console-signout:hover{color:#f3f7ff}
+.na-account-error{margin:-8px 0 22px;text-align:center}
+@media(max-width:520px){.na-console-bottom{gap:10px}.na-console-signout{margin-left:auto}}
