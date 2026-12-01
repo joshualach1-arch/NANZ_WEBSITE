@@ -57,8 +57,8 @@ export default function RecruiterAcademy(){
  const [academyLoading,setAcademyLoading]=useState(false);
  const [authError,setAuthError]=useState('');
  const [quizSubmitting,setQuizSubmitting]=useState(false);
- const [activeView,setActiveView]=useState<'home'|'modules'|'lesson'|'quiz'>(()=>window.location.pathname==='/training/modules'?'modules':window.location.pathname.startsWith('/training/modules/')?'lesson':'home');
- const [moduleId,setModuleId]=useState('fundamentals');
+ const [activeView,setActiveView]=useState<'home'|'modules'|'lesson'|'quiz'>(()=>window.location.pathname==='/training/modules'?'modules':window.location.pathname.endsWith('/quiz')?'quiz':window.location.pathname.startsWith('/training/modules/')?'lesson':'home');
+ const [moduleId,setModuleId]=useState(()=>modules[Number(window.location.pathname.split('/')[3])-1]?.id||'fundamentals');
  const [chapter,setChapter]=useState(0);
  const [read,setRead]=useState<Record<string,number[]>>({});
  const [answers,setAnswers]=useState<Record<number,number>>({});\n const [quizIndex,setQuizIndex]=useState(0);
