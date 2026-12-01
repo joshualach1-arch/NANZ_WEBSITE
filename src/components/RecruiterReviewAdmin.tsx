@@ -23,7 +23,7 @@ type ReviewItem = {
     correct_count: number;
     total_questions: number;
     submitted_at: string;
-    answers?: { items?: { question_index: number; display_index: number; selected_option: number; correct: boolean }[] };
+    answers?: { items?: { question_index: number; display_index: number; question?: string; choices?: string[]; selected_option: number; selected_answer?: string; correct: boolean }[] };
   };
 };
 
@@ -141,11 +141,13 @@ export function RecruiterReviewAdmin({
         {answers.length > 0 && (
           <details className="sa-academy-answer-details">
             <summary>View saved answer record ({answers.length} answers)</summary>
-            <div className="sa-academy-answer-grid">
+            <div className="sa-academy-answer-record">
               {answers.map((answer) => (
-                <span key={answer.display_index} className={answer.correct ? 'correct' : 'incorrect'}>
-                  Q{answer.question_index + 1} · {answerLetter(answer.selected_option)} {answer.correct ? '✓' : '×'}
-                </span>
+                <div key={answer.display_index} className={answer.correct ? 'correct' : 'incorrect'}>
+                  <b>Q{answer.question_index + 1}</b>
+                  <span>{answer.question || 'Question record'}</span>
+                  <small>{answer.selected_answer || ('Selected option ' + answerLetter(answer.selected_option))} · {answer.correct ? 'Correct' : 'Incorrect'}</small>
+                </div>
               ))}
             </div>
           </details>
