@@ -61,7 +61,8 @@ export default function RecruiterAcademy(){
  const [moduleId,setModuleId]=useState(()=>modules[Number(window.location.pathname.split('/')[3])-1]?.id||'fundamentals');
  const [chapter,setChapter]=useState(0);
  const [read,setRead]=useState<Record<string,number[]>>({});
- const [answers,setAnswers]=useState<Record<number,number>>({});\n const [quizIndex,setQuizIndex]=useState(0);
+ const [answers,setAnswers]=useState<Record<number,number>>({});
+ const [quizIndex,setQuizIndex]=useState(0);
  const [quizResult,setQuizResult]=useState<Record<string,{passed:boolean;score:number}>>({});
  useEffect(()=>{let mounted=true;supabase.auth.getSession().then(({data,error})=>{if(!mounted)return;if(error)setAuthError(error.message);setSession(data.session);setAuthLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,nextSession)=>{setSession(nextSession);setAuthLoading(false);setAuthError('')});return()=>{mounted=false;listener.subscription.unsubscribe()}},[]);
  const loadAcademyAccount=async()=>{if(!session)return;setAcademyLoading(true);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'bootstrap'}});if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Your Academy profile could not be loaded.');setAcademyAccount(data);setAuthError('')}catch(error:any){setAuthError(error?.message||'Your Academy profile could not be loaded. Please contact a Senior Recruiter.')}finally{setAcademyLoading(false)}};
