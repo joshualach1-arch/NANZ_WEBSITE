@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Award, Bell, Check, Flag, KeyRound, Save, Swords, Trash2, Trophy } from 'lucide-react';
 import { PlayerConnectionsSection } from '@/components/PlayerConnections';
-import { RecruiterReviewAdmin } from '@/components/RecruiterReviewAdmin';
-import { RecruiterAcademyOverview } from '@/components/RecruiterAcademyOverview';
 import { NanzIdentityAdmin } from '@/components/NanzIdentityAdmin';
+import { RecruiterDiscordRoleSettings } from '@/components/RecruiterDiscordRoleSettings';
 
 type StaffAction = { ok: string | null; err: string | null };
 
@@ -68,20 +67,12 @@ export function StaffAdmin() {
         Authorization:`Bearer ${bearer}`,
         apikey:import.meta.env.VITE_SUPABASE_ANON_KEY
       },
-      body:JSON.stringify({action,...payload})
+      body:JSON.stringify({action,...payload,discord_access_token:sessionData.session?.provider_token||''})
     });
     const data=await res.json().catch(()=>null);
     if(!res.ok||data?.error)throw new Error(String(data?.detail??data?.error??`Request failed (${res.status})`));
     return data;
   }, []);
-  const signInWithDiscord=async()=>{
-    setStatus({ok:null,err:null});
-    const {error}=await supabase.auth.signInWithOAuth({
-      provider:'discord',
-      options:{redirectTo:window.location.href}
-    });
-    if(error)setStatus({ok:null,err:error.message});
-  };
   useEffect(()=>{
     const token=sessionStorage.getItem('nanz_admin_token')??'';
     if(!token)return;
@@ -126,16 +117,15 @@ export function StaffAdmin() {
 
   if (!verified) {
     if(mustChange)return <div className="glass-card sa-gate sa-auth-card"><div className="card-header"><div><span className="card-label">FIRST LOGIN · REQUIRED</span><h3>Secure your admin account</h3></div><KeyRound size={22}/></div><p className="sa-note">Choose your permanent username and password before entering the NANZ dashboard.</p><div className="sa-auth-fields"><label>New username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label>New password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/></label><label>Confirm password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password"/></label><small>At least 14 characters, including uppercase, lowercase, a number and a symbol.</small><button className="btn-primary" onClick={()=>void saveCredentials()} disabled={authBusy}>{authBusy?'Saving…':'Save new credentials'}</button></div>{status.err&&<small className="form-error">{status.err}</small>}</div>;
-    return <div className="glass-card sa-gate sa-auth-card"><div className="card-header"><div><span className="card-label">NANZ · PRIVATE STAFF AREA</span><h3>Admin Login</h3></div><KeyRound size={22}/></div><p className="sa-note">Sign in to access the private NANZ management dashboard.</p><div className="sa-auth-fields"><label>Username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" placeholder="Admin username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" placeholder="Admin password" onKeyDown={e=>{if(e.key==='Enter')void login();}}/></label><button className="btn-primary" onClick={()=>void login()} disabled={authBusy}>{authBusy?'Signing in…':'Sign in to dashboard'}</button><button className="btn-pill" onClick={()=>void signInWithDiscord()} disabled={authBusy}>Continue with Discord (Senior Recruiters)</button></div>{status.err&&<small className="form-error">{status.err}</small>}{bootstrapCredentials&&<div className="sa-bootstrap-result"><b>One-time credentials — copy and store safely</b><p>Username: <code>{bootstrapCredentials.username}</code></p><p>Password: <code>{bootstrapCredentials.password}</code></p><small>This password is displayed only once.</small></div>}<details className="sa-bootstrap"><summary>First-time owner setup</summary><p>Enter the one-time bootstrap secret configured in Supabase Edge Function Secrets. The initial password will be generated once and must be changed after login.</p><input type="password" value={bootstrapSecret} onChange={e=>setBootstrapSecret(e.target.value)} placeholder="Bootstrap secret"/><button className="btn-pill active" onClick={()=>void bootstrap()} disabled={authBusy}>Create initial admin account</button></details></div>;
+    return <div className="glass-card sa-gate sa-auth-card"><div className="card-header"><div><span className="card-label">NANZ · PRIVATE STAFF AREA</span><h3>Admin Login</h3></div><KeyRound size={22}/></div><p className="sa-note">Sign in to access the private NANZ management dashboard.</p><div className="sa-auth-fields"><label>Username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" placeholder="Admin username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" placeholder="Admin password" onKeyDown={e=>{if(e.key==='Enter')void login();}}/></label><button className="btn-primary" onClick={()=>void login()} disabled={authBusy}>{authBusy?'Signing in…':'Sign in to dashboard'}</button><small>Academy reviewers use the dedicated Discord-secured portal at <a href="/training/admin">/training/admin</a>.</small></div>{status.err&&<small className="form-error">{status.err}</small>}{bootstrapCredentials&&<div className="sa-bootstrap-result"><b>One-time credentials — copy and store safely</b><p>Username: <code>{bootstrapCredentials.username}</code></p><p>Password: <code>{bootstrapCredentials.password}</code></p><small>This password is displayed only once.</small></div>}<details className="sa-bootstrap"><summary>First-time owner setup</summary><p>Enter the one-time bootstrap secret configured in Supabase Edge Function Secrets. The initial password will be generated once and must be changed after login.</p><input type="password" value={bootstrapSecret} onChange={e=>setBootstrapSecret(e.target.value)} placeholder="Bootstrap secret"/><button className="btn-pill active" onClick={()=>void bootstrap()} disabled={authBusy}>Create initial admin account</button></details></div>;
   }
 
   return <div className="glass-card sa-panel">
     <div className="card-header"><div><span className="card-label">Staff management</span><h3>Management Controls</h3><small>Signed in as {username} · {accessRole === 'owner' ? 'Owner' : 'Senior Recruiter'}</small></div><button className="btn-pill" onClick={() => void logout()}>Sign out</button></div>
     {(status.ok || status.err) && <div className={status.err ? 'sa-status err' : 'sa-status ok'}>{status.err ?? status.ok}</div>}
 
-    <RecruiterAcademyOverview passkey={passkey} authRequest={authRequest} />
-    <RecruiterReviewAdmin passkey={passkey} accessRole={accessRole} authRequest={authRequest} />
     {accessRole === 'owner' && <>
+      <RecruiterDiscordRoleSettings passkey={passkey} authRequest={authRequest} />
       <RivalsSection passkey={passkey} rivals={rivals} run={run} />
       <GoalsSection passkey={passkey} goals={goals} run={run} />
       <MissionsSection passkey={passkey} missions={missions} members={members} run={run} />
