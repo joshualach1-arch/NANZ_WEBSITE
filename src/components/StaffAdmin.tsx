@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { Award, Bell, Check, Flag, KeyRound, Save, Swords, Trash2, Trophy } from 'lucide-react';
 import { PlayerConnectionsSection } from '@/components/PlayerConnections';
 import { RecruiterReviewAdmin } from '@/components/RecruiterReviewAdmin';
+import { RecruiterAcademyOverview } from '@/components/RecruiterAcademyOverview';
 import { NanzIdentityAdmin } from '@/components/NanzIdentityAdmin';
 
 type StaffAction = { ok: string | null; err: string | null };
@@ -132,6 +133,7 @@ export function StaffAdmin() {
     <div className="card-header"><div><span className="card-label">Staff management</span><h3>Management Controls</h3><small>Signed in as {username} · {accessRole === 'owner' ? 'Owner' : 'Senior Recruiter'}</small></div><button className="btn-pill" onClick={() => void logout()}>Sign out</button></div>
     {(status.ok || status.err) && <div className={status.err ? 'sa-status err' : 'sa-status ok'}>{status.err ?? status.ok}</div>}
 
+    <RecruiterAcademyOverview passkey={passkey} authRequest={authRequest} />
     <RecruiterReviewAdmin passkey={passkey} accessRole={accessRole} authRequest={authRequest} />
     {accessRole === 'owner' && <>
       <RivalsSection passkey={passkey} rivals={rivals} run={run} />

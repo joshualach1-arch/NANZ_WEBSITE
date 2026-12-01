@@ -58,7 +58,7 @@ Deno.serve(async(req)=>{
   if(!(await enforceDiscordBinding(req,db,a)))return json({error:"discord_account_mismatch",detail:"Sign in with the Discord account assigned to this Senior Recruiter account."},403);
   if(action==="verify"){await db.from("nanz_admin_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",s.id);return json({ok:true,username:a.username,must_change_credentials:a.must_change_credentials,access_role:a.access_role,discord_user_id:a.discord_user_id});}
   if(action==="logout"){await db.from("nanz_admin_sessions").update({revoked_at:new Date().toISOString()}).eq("id",s.id);return json({ok:true});}
-  if(a.must_change_credentials&&["create_reviewer","review_queue","review_decide"].includes(action)){
+  if(a.must_change_credentials&&["create_reviewer","academy_overview","review_queue","review_decide"].includes(action)){
    return json({error:"credentials_setup_required"},403);
   }
 
@@ -82,6 +82,87 @@ Deno.serve(async(req)=>{
      return json({error:reason||"reviewer_create_failed"},reason==="owner_required"?403:400);
    }
    return json({ok:true,reviewer_id:data,username:p_username,access_role:"senior_recruiter",discord_user_id:p_discord_user_id});
+  }
+
+  if(action==="academy_overview"){
+   if(!["owner","senior_recruiter"].includes(a.access_role))return json({error:"reviewer_not_authorized"},403);
+   const {data:overview,error}=await db.rpc("nanz_admin_recruiter_academy_overview");
+   if(error||!overview)return json({error:"academy_overview_load_failed"},500);
+
+   const profiles=overview.profiles||[];
+   const modules=overview.modules||[];
+   const moduleAttempts=overview.module_attempts||[];
+   const examAttempts=overview.exam_attempts||[];
+   const reviews=overview.reviews||[];
+
+   const attemptsByRecruiter=new Map<string,any[]>();
+   for(const attempt of moduleAttempts){
+     const key=attempt.recruiter_id;
+     const list=attemptsByRecruiter.get(key)||[];
+     list.push(attempt);
+     attemptsByRecruiter.set(key,list);
+   }
+   const examsByRecruiter=new Map<string,any[]>();
+   for(const attempt of examAttempts){
+     const key=attempt.recruiter_id;
+     const list=examsByRecruiter.get(key)||[];
+     list.push(attempt);
+     examsByRecruiter.set(key,list);
+   }
+   const reviewsByExam=new Map<string,any>();
+   const latestReviewByRecruiter=new Map<string,any>();
+   for(const review of reviews){
+     if(!reviewsByExam.has(review.exam_attempt_id))reviewsByExam.set(review.exam_attempt_id,review);
+     if(!latestReviewByRecruiter.has(review.recruiter_id))latestReviewByRecruiter.set(review.recruiter_id,review);
+   }
+
+   const items=profiles.map(profile=>{
+     const recruiterAttempts=attemptsByRecruiter.get(profile.id)||[];
+     const recruiterExams=examsByRecruiter.get(profile.id)||[];
+     const moduleProgress=modules.map(module=>{
+       const rows=recruiterAttempts.filter(attempt=>attempt.module_slug===module.slug);
+       const latest=rows[0]||null;
+       const passed=rows.some(attempt=>attempt.passed===true);
+       const best=rows.reduce((value,attempt)=>Math.max(value,Number(attempt.score_percent||0)),0);
+       return {
+         slug:module.slug,
+         title:module.title,
+         sort_order:module.sort_order,
+         pass_percent:module.pass_percent,
+         status:passed?"passed":latest?"retry_or_incomplete":"not_started",
+         passed,
+         best_score_percent:best,
+         latest_attempt:latest,
+         attempts:rows
+       };
+     });
+     const completedModules=moduleProgress.filter(module=>module.passed).length;
+     const activeExams=recruiterExams.filter(exam=>!exam.voided_at);
+     const latestExam=activeExams[0]||null;
+     const latestExamReview=latestExam?reviewsByExam.get(latestExam.id)||null:latestReviewByRecruiter.get(profile.id)||null;
+     const pendingReview=Boolean(latestExamReview?.status==="pending"||profile.status==="exam_passed");
+     return {
+       profile,
+       completed_modules:completedModules,
+       total_modules:modules.length,
+       training_percent:modules.length?Math.round(completedModules/modules.length*100):0,
+       module_progress:moduleProgress,
+       module_attempts:recruiterAttempts,
+       exam_attempts:recruiterExams,
+       latest_exam:latestExam,
+       latest_exam_review:latestExamReview,
+       awaiting_approval:pendingReview
+     };
+   });
+
+   return json({
+     ok:true,
+     access_role:a.access_role,
+     generated_at:overview.generated_at,
+     stats:overview.stats||{},
+     modules,
+     items
+   });
   }
 
   if(action==="review_queue"){
