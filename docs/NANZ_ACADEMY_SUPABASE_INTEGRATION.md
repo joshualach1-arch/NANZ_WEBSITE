@@ -24,7 +24,7 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 | Function | Current version | JWT gateway |
 |---|---:|---|
 | `nanz-recruit-academy` | 7 | Off; validates Discord OAuth session or the bot shared-secret header in code |
-| `nanz-admin-auth` | 8 | On; validates admin session and Discord binding for Senior Recruiters |
+| `nanz-admin-auth` | 9 | On; validates admin session and Discord binding for Senior Recruiters |
 
 Both function sources are tracked in `supabase/functions/`. Their entrypoints are registered in `supabase/config.toml`.
 
