@@ -141,7 +141,7 @@ export function StaffAdmin() {
     <div className="card-header"><div><span className="card-label">Staff management</span><h3>Management Controls</h3><small>Signed in as {username} · {accessRole === 'owner' ? 'Owner' : 'Senior Recruiter'}</small></div><button className="btn-pill" onClick={() => void logout()}>Sign out</button></div>
     {(status.ok || status.err) && <div className={status.err ? 'sa-status err' : 'sa-status ok'}>{status.err ?? status.ok}</div>}
 
-    <RecruiterAcademyOverview passkey={passkey} authRequest={authRequest} />
+    <RecruiterAcademyOverview passkey={passkey} authRequest={authRequest} accessRole={accessRole} />
     <RecruiterReviewAdmin passkey={passkey} accessRole={accessRole} authRequest={authRequest} />
     {accessRole === 'owner' && <>
       <RecruiterDiscordRoleSettings passkey={passkey} authRequest={authRequest} />
