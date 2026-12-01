@@ -58,6 +58,10 @@ Deno.serve(async(req)=>{
   if(!(await enforceDiscordBinding(req,db,a)))return json({error:"discord_account_mismatch",detail:"Sign in with the Discord account assigned to this Senior Recruiter account."},403);
   if(action==="verify"){await db.from("nanz_admin_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",s.id);return json({ok:true,username:a.username,must_change_credentials:a.must_change_credentials,access_role:a.access_role,discord_user_id:a.discord_user_id});}
   if(action==="logout"){await db.from("nanz_admin_sessions").update({revoked_at:new Date().toISOString()}).eq("id",s.id);return json({ok:true});}
+  if(a.must_change_credentials&&["create_reviewer","review_queue","review_decide"].includes(action)){
+   return json({error:"credentials_setup_required"},403);
+  }
+
   if(action==="create_reviewer"){
    if(a.access_role!=="owner")return json({error:"owner_required"},403);
    const p_username=String(b.username??"").trim();
