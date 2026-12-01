@@ -170,6 +170,18 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
   }catch(error:any){setAuthError(error?.message||'The final examination could not be started.')}
   finally{setFinalExamStarting(false)}
  };
+ const chooseSimulationOption=(stepIndex:number,optionIndex:number)=>{
+  setFinalSimulationAnswers(current=>{
+    const next={...current,[stepIndex]:optionIndex};
+    for(let i=stepIndex+1;i<5;i++)delete next[i];
+    return next;
+  });
+  setFinalSimulationSent(current=>{
+    const next={...current};
+    for(let i=stepIndex;i<5;i++)delete next[i];
+    return next;
+  });
+ };
  const sendSimulationResponse=()=>{
   if(!finalExamSession)return;
   const stepIndex=finalExamIndex-15;
@@ -222,6 +234,11 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
      }
    }
    if(activeSimulationStep)simulationTranscript.push({role:'Applicant',name:activeSimulationStep.incoming.name,time:activeSimulationStep.incoming.time,text:activeSimulationStep.incoming.text});
+   if(activeSimulationStep&&finalSimulationSent[simulationStepIndex]&&finalSimulationAnswers[simulationStepIndex]!==undefined){
+     const currentOption=activeSimulationStep.options[finalSimulationAnswers[simulationStepIndex]];
+     simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(31+simulationStepIndex*3).padStart(2,'0'),text:currentOption.message});
+     simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(32+simulationStepIndex*3).padStart(2,'0'),text:currentOption.applicantReply});
+   }
    if(simulationStepIndex===4&&finalSimulationSent[4]&&activeSimulationStep?.owner_reply){
      simulationTranscript.push({role:'Owner',name:'NANZ Owner',time:'20:52',text:activeSimulationStep.owner_reply});
    }
@@ -376,10 +393,10 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
         <div className="na-ticket-case-strip"><span>APPLICANT <b>Kai</b></span><span>ROBLOX <b>KaiBuilds</b></span><span>STATUS <b>UNDER REVIEW</b></span></div>
         <div className="na-ticket-messages">{simulationTranscript.map((message:any,index:number)=><div className={'na-ticket-message '+(message.role==='Trainee'?'from-trainee':message.role==='Owner'?'from-owner':'from-applicant')} key={index}><div className="na-ticket-avatar">{message.role==='Trainee'?'Y':message.role==='Owner'?'O':message.name.slice(0,1).toUpperCase()}</div><div className="na-ticket-message-content"><div><b>{message.name}</b><span>{message.role}</span><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div>
         <div className="na-ticket-compose"><div className="na-ticket-compose-label"><div><span className="na-kicker">STAGE {String(simulationStepIndex+1).padStart(2,'0')} / 05</span><b>{activeSimulationStep?.title}</b></div><span className="na-stage-chip">{activeSimulationStep?.stage}</span></div><p className="na-ticket-prompt">{activeSimulationStep?.prompt}</p>
-          <div className="na-ticket-choice-list">{activeSimulationStep?.options.map((option,j)=><button type="button" key={j} className={'na-ticket-choice '+(finalSimulationAnswers[simulationStepIndex]===j?'selected':'')} disabled={Boolean(finalSimulationSent[simulationStepIndex])} onClick={()=>setFinalSimulationAnswers(v=>({...v,[simulationStepIndex]:j}))}><span className="na-ticket-choice-letter">{String.fromCharCode(65+j)}</span><span><b>{option.label}</b><small>{option.message}</small></span><i>{finalSimulationAnswers[simulationStepIndex]===j?<CheckCircle2 size={17}/>:<ArrowRight size={15}/>}</i></button>)}</div>
+          <div className="na-ticket-choice-list">{activeSimulationStep?.options.map((option,j)=><button type="button" key={j} className={'na-ticket-choice '+(finalSimulationAnswers[simulationStepIndex]===j?'selected':'')} onClick={()=>chooseSimulationOption(simulationStepIndex,j)}><span className="na-ticket-choice-letter">{String.fromCharCode(65+j)}</span><span><b>{option.label}</b><small>{option.message}</small></span><i>{finalSimulationAnswers[simulationStepIndex]===j?<CheckCircle2 size={17}/>:<ArrowRight size={15}/>}</i></button>)}</div>
           {finalSimulationSent[simulationStepIndex]?<div className="na-ticket-sent-state"><CheckCircle2 size={16}/> Response sent. The applicant's reply has been added to the conversation.</div>:<button type="button" className="na-ticket-send" disabled={finalSimulationAnswers[simulationStepIndex]===undefined} onClick={sendSimulationResponse}>Send selected reply <ArrowRight size={16}/></button>}
           {simulationStepIndex===4&&finalSimulationSent[4]&&<div className="na-ticket-final-submit"><div><b>Ticket simulation complete</b><small>Your handover has been recorded. Submit all 20 tasks for a final point assessment.</small></div><button type="button" disabled={!finalKnowledgeComplete||!finalSimulationComplete||finalExamSubmitting} onClick={()=>void submitFinalExam()}>{finalExamSubmitting?'Scoring examination…':'Submit final examination'} <ArrowRight size={16}/></button></div>}
-          <div className="na-ticket-nav"><button type="button" className="na-secondary" disabled={simulationStepIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(15,v-1))}>Previous stage</button><span>{Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length} / 5 responses sent</span></div>
+          <div className="na-ticket-nav"><button type="button" className="na-secondary" disabled={simulationStepIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(15,v-1))}>Previous stage</button><span>{Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length} / 5 responses sent</span>{simulationStepIndex<4&&finalSimulationSent[simulationStepIndex]&&<button type="button" className="na-secondary" onClick={()=>setFinalExamIndex(v=>Math.min(19,v+1))}>Next stage <ArrowRight size={14}/></button>}</div>
         </div>
       </section>
     </div>}
