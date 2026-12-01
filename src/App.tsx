@@ -9,6 +9,7 @@ import { PlayerProfileModal, type ProfileMember } from '@/components/PlayerProfi
 import { JoinDiscordButton, DiscordCommunity } from '@/components/DiscordCommunity';
 import { ApplicationStatus } from '@/components/ApplicationStatus';
 import RecruiterAcademy from '@/components/RecruiterAcademy';
+import RecruiterAdminPortal from '@/components/RecruiterAdminPortal';
 import {
   Activity,
   AlertTriangle,
@@ -374,6 +375,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  if (window.location.pathname === '/training/admin') return <RecruiterAdminPortal />;
   if (isTrainingRoute) return <RecruiterAcademy />;
   return (
     <div className="app">
