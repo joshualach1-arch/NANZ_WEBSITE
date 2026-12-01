@@ -380,3 +380,11 @@
 .na-final-unlock svg{flex:none;color:#75caff}
 @media(max-width:720px){.na-training-center .na-learning-heading{align-items:flex-start;gap:17px;flex-direction:column}.na-training-center .na-learning-counter{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 13px}.na-training-center .na-learning-counter small{margin:0}.na-module-stats{gap:6px}.na-module-stats>div{align-items:flex-start;flex-direction:column;gap:6px;padding:10px 8px}.na-module-stats small{font-size:6px}.na-final-card{padding:22px 19px}.na-final-card-head{align-items:flex-start;flex-wrap:wrap}.na-final-lock-label{margin-left:77px}.na-final-metrics{gap:12px}}
 @media(max-width:440px){.na-module-tile{padding:19px}.na-module-stats{grid-template-columns:1fr 1fr}.na-module-stats>div:last-child{grid-column:1/-1;flex-direction:row;align-items:center}.na-module-tile-bottom{align-items:stretch;flex-direction:column}.na-module-tile-bottom button{width:100%;justify-content:center}.na-final-lock-label{margin-left:0}.na-final-unlock{align-items:flex-start;font-size:11px}}
+
+
+/* Module retry cooldown */
+.na-retry-lock-banner{display:flex;align-items:center;gap:9px;margin:12px 0 2px;padding:11px 13px;border:1px solid rgba(255,176,82,.24);border-radius:11px;background:linear-gradient(100deg,rgba(122,76,25,.18),rgba(35,31,28,.32));color:#f3bf7b}
+.na-retry-lock-banner svg{flex:none}
+.na-retry-lock-banner span{font-size:9px;font-weight:900;letter-spacing:1px;color:#c5a77f}
+.na-retry-lock-banner strong{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#ffd39c}
+.na-module-tile.is-locked .na-module-tile-bottom button{opacity:.52;cursor:not-allowed}
