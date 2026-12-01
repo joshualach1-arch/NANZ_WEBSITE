@@ -172,9 +172,58 @@ Deno.serve(async req=>{
        const {data:review}=await admin.from("nanz_recruiter_exam_reviews")
          .select("id,reviewer_username,reviewer_role,reviewer_discord_id,reviewed_at")
          .eq("recruiter_id",profile.id).eq("status","approved").order("reviewed_at",{ascending:false}).limit(1).maybeSingle();
-       if(review)items.push({...profile,review});
+       if(review)items.push({...profile,review,task:"role_sync"});
      }
+
+     // A successfully promoted member may still need a private success DM.
+     // Retry after five minutes when delivery has not been confirmed.
+     const retryBefore=new Date(Date.now()-5*60*1000).toISOString();
+     const {data:dmProfiles,error:dmError}=await admin.from("nanz_recruiter_profiles")
+       .select("id,discord_user_id,discord_username,owner_approved_at,owner_approved_by,promotion_discord_synced_at,promotion_dm_sent_at,promotion_dm_last_attempt_at,promotion_dm_last_error")
+       .eq("status","recruiter").not("promotion_discord_synced_at","is",null)
+       .is("promotion_dm_sent_at",null)
+       .or(`promotion_dm_last_attempt_at.is.null,promotion_dm_last_attempt_at.lt.${retryBefore}`)
+       .order("promotion_discord_synced_at",{ascending:true}).limit(50);
+     if(dmError)return json({error:"promotion_dm_queue_failed"},500);
+     for(const profile of dmProfiles||[])items.push({...profile,task:"success_dm"});
      return json({items});
+   }
+
+   if(action==="bot_claim_promotion_dm"){
+     const targetId=String(body.target_discord_user_id||"");
+     if(!/^\\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
+     const now=new Date().toISOString();
+     const retryBefore=new Date(Date.now()-5*60*1000).toISOString();
+     const {data:claim,error}=await admin.from("nanz_recruiter_profiles")
+       .update({promotion_dm_last_attempt_at:now,promotion_dm_last_error:null})
+       .eq("discord_user_id",targetId).eq("status","recruiter")
+       .not("promotion_discord_synced_at","is",null).is("promotion_dm_sent_at",null)
+       .or(`promotion_dm_last_attempt_at.is.null,promotion_dm_last_attempt_at.lt.${retryBefore}`)
+       .select("id,discord_user_id").maybeSingle();
+     if(error)return json({error:"promotion_dm_claim_failed"},500);
+     return json({ok:true,claimed:Boolean(claim)});
+   }
+
+   if(action==="bot_promotion_dm_result"){
+     const targetId=String(body.target_discord_user_id||"");
+     if(!/^\\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
+     const delivered=body.success===true;
+     const now=new Date().toISOString();
+     const changes=delivered
+       ? {promotion_dm_sent_at:now,promotion_dm_last_attempt_at:now,promotion_dm_last_error:null}
+       : {promotion_dm_last_attempt_at:now,promotion_dm_last_error:String(body.error||"Discord DM delivery failed").slice(0,500)};
+     const {data:updated,error}=await admin.from("nanz_recruiter_profiles")
+       .update(changes).eq("discord_user_id",targetId).eq("status","recruiter")
+       .not("promotion_discord_synced_at","is",null)
+       .select("id,discord_user_id,status,promotion_dm_sent_at,promotion_dm_last_attempt_at,promotion_dm_last_error").maybeSingle();
+     if(error||!updated)return json({error:"promotion_dm_result_update_failed"},500);
+     await admin.from("nanz_recruiter_audit_logs").insert({
+       actor_discord_id:discordId,
+       action:delivered?"RECRUITER_PROMOTION_DM_SENT":"RECRUITER_PROMOTION_DM_FAILED",
+       target_ref:targetId,
+       details:{success:delivered,error:delivered?null:changes.promotion_dm_last_error}
+     });
+     return json({ok:true,profile:updated});
    }
 
    if(action==="bot_promotion_result"||action==="bot_promote"){
@@ -191,7 +240,7 @@ Deno.serve(async req=>{
      const succeeded=action==="bot_promote" ? true : body.success===true;
      const syncError=succeeded?null:String(body.error||"Discord role synchronization failed").slice(0,500);
      const changes=succeeded
-       ? {status:"recruiter",promotion_discord_synced_at:new Date().toISOString(),promotion_discord_sync_error:null,updated_at:new Date().toISOString()}
+       ? {status:"recruiter",promotion_discord_synced_at:new Date().toISOString(),promotion_discord_sync_error:null,promotion_dm_sent_at:null,promotion_dm_last_attempt_at:null,promotion_dm_last_error:null,updated_at:new Date().toISOString()}
        : {promotion_discord_sync_error:syncError,updated_at:new Date().toISOString()};
      const {data:updated,error}=await admin.from("nanz_recruiter_profiles").update(changes)
        .eq("id",profile.id).eq("status","promotion_pending").select("id,status,promotion_discord_synced_at,promotion_discord_sync_error").maybeSingle();
