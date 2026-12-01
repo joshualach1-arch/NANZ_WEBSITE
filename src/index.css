@@ -766,3 +766,30 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sa-academy-sim-stage { color:var(--blue); font-size:9px; font-weight:900; letter-spacing:.09em; }
 .sa-academy-simulation-record small { color:var(--text2); font-size:10px; line-height:1.45; }
 .sa-academy-simulation-record p { color:var(--text3); font-size:10px; line-height:1.5; margin:0; }
+
+/* Final exam task-level score details */
+.na-final-score-details {
+  margin:16px 0 18px; border:1px solid rgba(126,153,203,.16);
+  border-radius:12px; background:rgba(8,16,31,.7); text-align:left; overflow:hidden;
+}
+.na-final-score-details > summary {
+  padding:12px 14px; cursor:pointer; color:#bcd1f2; font-size:11px;
+  font-weight:800; letter-spacing:.04em;
+}
+.na-final-score-details[open] > summary { border-bottom:1px solid rgba(126,153,203,.12); }
+.na-final-detail-group { display:grid; gap:0; padding:10px 13px 12px; }
+.na-final-detail-group + .na-final-detail-group { border-top:1px solid rgba(126,153,203,.12); }
+.na-final-detail-group > b { padding:5px 0 9px; color:#7997c7; font-size:8px; letter-spacing:.12em; }
+.na-final-detail-group > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:start; padding:8px 0; border-top:1px solid rgba(126,153,203,.08); }
+.na-final-detail-group > div span { color:#9dadc8; font-size:10px; line-height:1.5; }
+.na-final-detail-group > div b { color:#d5e5ff; font-size:10px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sa-academy-owner-assessment {
+  display:grid; gap:5px; margin:10px 0 12px; padding:11px 12px;
+  border-radius:10px; border:1px solid var(--separator); background:var(--surface2);
+}
+.sa-academy-owner-assessment.approved { border-color:rgba(41,175,126,.25); }
+.sa-academy-owner-assessment.coaching { border-color:rgba(224,167,61,.25); }
+.sa-academy-owner-assessment b { color:var(--text); font-size:9px; letter-spacing:.08em; }
+.sa-academy-owner-assessment.approved b { color:var(--green); }
+.sa-academy-owner-assessment.coaching b { color:#c28d2e; }
+.sa-academy-owner-assessment small { color:var(--text3); font-size:10px; line-height:1.5; }
