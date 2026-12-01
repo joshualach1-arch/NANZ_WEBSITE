@@ -395,7 +395,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
     <div><span>MAXIMUM SCORE</span><strong>100 <small>PTS</small></strong></div>
     <div><span>PASS REQUIREMENT</span><strong>85 <small>PTS</small></strong></div>
     <div><span>YOUR PROGRESS</span><strong>{finalExamProgress}<small>/20</small></strong></div>
-    <div><span>TIME REMAINING</span><strong className={finalExamTimeRemaining<=300?'na-final-time-warning':''}>{formatExamTime(finalExamTimeRemaining)} <small>MIN:SEC</small></strong></div>
+    {finalExamSession?<div><span>TIME REMAINING</span><strong className={finalExamTimeRemaining<=300?'na-final-time-warning':''}>{formatExamTime(finalExamTimeRemaining)} <small>MIN:SEC</small></strong></div>:<div><span>SESSION STATUS</span><strong>NO ACTIVE SESSION</strong></div>}
    </div>
    {finalExamSession?<>
     {finalExamTimeRemaining===0&&<div className="na-final-expired-notice"><Clock3 size={15}/><span>The 45-minute session has expired. Your unsent answers cannot be submitted.</span><button type="button" onClick={()=>void beginFinalExam()} disabled={finalExamStarting}>Start a new exam session <ArrowRight size={14}/></button></div>}
