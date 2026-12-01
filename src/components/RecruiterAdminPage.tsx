@@ -78,6 +78,7 @@ export default function RecruiterAdminPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const authAttempt = useRef(0);
+  const lastHandledAccessToken = useRef('');
 
   const authenticate = useCallback(async (activeSession: AdminOAuthSession) => {
     const attempt = ++authAttempt.current;
@@ -161,9 +162,12 @@ export default function RecruiterAdminPage() {
 
   useEffect(() => {
     if (!session) {
+      lastHandledAccessToken.current = '';
       setGate('signed_out');
       return;
     }
+    if (lastHandledAccessToken.current === session.access_token) return;
+    lastHandledAccessToken.current = session.access_token;
     void authenticate(session);
   }, [session, authenticate]);
 
@@ -303,11 +307,21 @@ export default function RecruiterAdminPage() {
             {gate === 'scope_missing' && <button className="na-admin-gate-secondary" type="button" onClick={()=>void reconnect()} disabled={busy}>Reconnect Discord <RefreshCw size={14}/></button>}
             {gate === 'denied' && <button className="na-admin-gate-secondary" type="button" onClick={()=>void supabase.auth.signOut()}>Use another Discord account <RefreshCw size={14}/></button>}
 
-            <button type="button" className="na-admin-gate-primary" onClick={()=>void signInWithDiscord()} disabled={busy || gate === 'checking' || gate === 'loading'}>
-              {busy ? <LoaderCircle className="na-admin-gate-spinner"/> : <LogIn size={17}/>}
-              Continue with Discord
-              <ArrowRight size={16}/>
-            </button>
+            {gate === 'configuration_missing' && session ? (
+              <button type="button" className="na-admin-gate-primary" onClick={()=>void authenticate(session)} disabled={busy || gate === 'checking'}>
+                <RefreshCw size={16}/> Retry role verification <ArrowRight size={16}/>
+              </button>
+            ) : gate === 'scope_missing' ? (
+              <button type="button" className="na-admin-gate-primary" onClick={()=>void reconnect()} disabled={busy}>
+                <RefreshCw size={16}/> Reconnect Discord <ArrowRight size={16}/>
+              </button>
+            ) : (
+              <button type="button" className="na-admin-gate-primary" onClick={()=>void signInWithDiscord()} disabled={busy || gate === 'checking' || gate === 'loading'}>
+                {busy ? <LoaderCircle className="na-admin-gate-spinner"/> : <LogIn size={17}/>}
+                Continue with Discord
+                <ArrowRight size={16}/>
+              </button>
+            )}
             <small className="na-admin-gate-footnote"><ShieldCheck size={13}/> Only verified NANZ Owners and Senior Recruiters can enter.</small>
           </section>
         )}
