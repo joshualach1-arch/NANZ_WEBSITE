@@ -29,7 +29,7 @@ type ReviewItem = {
     total_questions: number;
     submitted_at: string;
     answers?: {
-      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; points_awarded?:number; max_points?:number }[];
+      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; correct_option?:number; correct_answer?:string; is_correct?:boolean; points_awarded?:number; max_points?:number }[];
       simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; incoming?:string; options?:string[]; selected_option:number; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[];
       ticket_handling_assessment?: 'meets_owner_standard'|'coaching_needed';
       ticket_handling_note?: string;
@@ -162,7 +162,7 @@ export function RecruiterReviewAdmin({
                 <div key={'k-'+answer.display_index}>
                   <b>Q{answer.question_index + 1}</b>
                   <span>{answer.question || 'Question record'}</span>
-                  <small>Selected: {answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 4} pts</small>
+                  <small className={answer.is_correct===undefined?'':answer.is_correct?'is-correct':'is-incorrect'}>{answer.is_correct===undefined?'Selected: ':'Selected · '+(answer.is_correct?'CORRECT':'INCORRECT')+' · '}{answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 4} pts</small>{answer.is_correct===false&&<small className="sa-academy-correct-answer">Correct answer: {answer.correct_answer || (answer.correct_option!==undefined?'Option '+answerLetter(answer.correct_option):'Not available in this legacy attempt')}</small>}
                 </div>
               ))}
             </div>}
