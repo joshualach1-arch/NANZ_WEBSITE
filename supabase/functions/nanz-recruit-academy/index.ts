@@ -276,14 +276,97 @@ Deno.serve(async req=>{
  const {data:{user},error:uerr}=await anon.auth.getUser(token); if(uerr||!user)return json({error:"invalid_session"},401);
  // Discord OAuth identity only: do not accept a Discord ID supplied by the browser.
  const discordIdentity=user.identities?.find((identity)=>identity.provider==="discord"); const discordId=String(discordIdentity?.identity_data?.sub||discordIdentity?.identity_data?.provider_id||discordIdentity?.identity_data?.id||discordIdentity?.id||""); if(!/^\d{15,22}$/.test(discordId))return json({error:"discord_identity_missing",detail:"Sign in through Discord OAuth."},403);
- let {data:profile}=await admin.from("nanz_recruiter_profiles").select("*").eq("auth_user_id",user.id).maybeSingle();
+ let {data:profile,error:profileLookupError}=await admin.from("nanz_recruiter_profiles").select("*").eq("auth_user_id",user.id).maybeSingle();
+ if(profileLookupError)return json({error:"profile_lookup_failed"},500);
  if(!profile){
-   const {data:enrolled}=await admin.from("nanz_recruiter_profiles").select("*").eq("discord_user_id",discordId).is("auth_user_id",null).maybeSingle();
-   if(!enrolled)return json({error:"not_enrolled",detail:"Your Discord account has not been accepted into NANZ Recruitment yet."},403);
-   const {data:linked,error}=await admin.from("nanz_recruiter_profiles").update({auth_user_id:user.id,discord_username:user.user_metadata?.full_name||user.user_metadata?.name||null,updated_at:new Date().toISOString()}).eq("id",enrolled.id).select("*").single();
-   if(error)return json({error:"identity_link_failed"},500); profile=linked;
+   const {data:enrolled,error:enrollmentLookupError}=await admin.from("nanz_recruiter_profiles").select("*").eq("discord_user_id",discordId).maybeSingle();
+   if(enrollmentLookupError)return json({error:"enrollment_lookup_failed"},500);
+   if(enrolled){
+     if(enrolled.auth_user_id&&enrolled.auth_user_id!==user.id)return json({error:"identity_mismatch"},403);
+     if(enrolled.auth_user_id===user.id){
+       profile=enrolled;
+     }else{
+       const {data:linked,error:linkError}=await admin.from("nanz_recruiter_profiles")
+         .update({auth_user_id:user.id,discord_username:user.user_metadata?.full_name||user.user_metadata?.name||enrolled.discord_username||null,updated_at:new Date().toISOString()})
+         .eq("id",enrolled.id).is("auth_user_id",null).select("*").maybeSingle();
+       if(linkError)return json({error:"identity_link_failed"},500);
+       if(linked)profile=linked;
+       else{
+         const {data:reloaded,error:reloadError}=await admin.from("nanz_recruiter_profiles").select("*").eq("discord_user_id",discordId).maybeSingle();
+         if(reloadError||!reloaded||reloaded.auth_user_id!==user.id)return json({error:"identity_link_conflict"},409);
+         profile=reloaded;
+       }
+     }
+   }else{
+     // Recovery path for a trainee whose bot enrollment was blocked by the Supabase
+     // gateway. Never self-enroll from OAuth alone: verify the current Discord role.
+     const {data:discordConfig,error:discordConfigError}=await admin.from("nanz_discord_config")
+       .select("guild_id,role_mapping").eq("id",true).maybeSingle();
+     if(discordConfigError)return json({error:"trainee_enrollment_config_unavailable"},503);
+     const roleMapping=(discordConfig?.role_mapping&&typeof discordConfig.role_mapping==="object")
+       ?discordConfig.role_mapping as Record<string,unknown>:{};
+     const guildId=String(discordConfig?.guild_id||Deno.env.get("NANZ_DISCORD_GUILD_ID")||"");
+     const traineeRoleId=String(
+       roleMapping.recruiter_trainee_role_id||
+       roleMapping.recruiterTraineeRoleId||
+       roleMapping.trainee_role_id||
+       Deno.env.get("NANZ_RECRUITER_TRAINEE_ROLE_ID")||""
+     );
+     const botToken=Deno.env.get("NANZ_DISCORD_BOT_TOKEN")||"";
+     if(!/^\d{15,22}$/.test(guildId)||!botToken)
+       return json({error:"trainee_role_verification_unavailable",detail:"NANZ could not verify the Recruiter Trainee role. Please contact recruitment leadership."},503);
+     let roleResponse:Response,memberResponse:Response;
+     try{
+       [roleResponse,memberResponse]=await Promise.all([
+         fetch("https://discord.com/api/v10/guilds/"+guildId+"/roles",{headers:{Authorization:"Bot "+botToken,Accept:"application/json"}}),
+         fetch("https://discord.com/api/v10/guilds/"+guildId+"/members/"+discordId,{headers:{Authorization:"Bot "+botToken,Accept:"application/json"}})
+       ]);
+     }catch{
+       return json({error:"discord_role_verification_unavailable"},502);
+     }
+     if(roleResponse.status===401||roleResponse.status===403||memberResponse.status===401||memberResponse.status===403)
+       return json({error:"discord_role_verification_forbidden",detail:"The NANZ identity bot cannot verify recruitment roles. Please contact an Owner."},503);
+     if(roleResponse.status===429||memberResponse.status===429)
+       return json({error:"discord_role_verification_rate_limited"},503);
+     if(memberResponse.status===404)
+       return json({error:"not_in_nanz_guild",detail:"Join the official NANZ Discord server before opening the Recruiter Academy."},403);
+     if(!roleResponse.ok||!memberResponse.ok)
+       return json({error:"discord_role_verification_failed"},502);
+     const [guildRoles,member]=await Promise.all([roleResponse.json(),memberResponse.json()]);
+     if(String(member?.user?.id||"")!==discordId)return json({error:"discord_identity_mismatch"},403);
+     const normalizedRoleName=(value:unknown)=>String(value||"").normalize("NFKC").replace(/[^a-z0-9]/gi,"").toLowerCase();
+     const traineeRole=Array.isArray(guildRoles)?guildRoles.find((role:any)=>
+       (traineeRoleId&&String(role.id)===traineeRoleId)||normalizedRoleName(role.name)==="recruitertrainee"
+     ):null;
+     if(!traineeRole)return json({error:"trainee_role_not_found",detail:"The Recruiter Trainee Discord role could not be located. Please contact an Owner."},503);
+     const memberRoles=Array.isArray(member?.roles)?member.roles.map((id:unknown)=>String(id)):[];
+     if(!memberRoles.includes(String(traineeRole.id)))
+       return json({error:"not_enrolled",detail:"Your Discord account does not currently have the Recruiter Trainee role. Ask recruitment leadership to approve your staff application first."},403);
+     const username=String(member?.user?.global_name||member?.user?.username||user.user_metadata?.full_name||user.user_metadata?.name||"").slice(0,100)||null;
+     const {data:created,error:createError}=await admin.from("nanz_recruiter_profiles")
+       .insert({auth_user_id:user.id,discord_user_id:discordId,discord_username:username,status:"trainee"})
+       .select("*").single();
+     if(createError){
+       // A bot enrollment may have completed at the same time. Re-read and link
+       // the canonical profile rather than creating duplicate training records.
+       const {data:concurrent,error:concurrentError}=await admin.from("nanz_recruiter_profiles").select("*").eq("discord_user_id",discordId).maybeSingle();
+       if(concurrentError||!concurrent)return json({error:"trainee_profile_creation_failed"},500);
+       if(concurrent.auth_user_id&&concurrent.auth_user_id!==user.id)return json({error:"identity_mismatch"},403);
+       if(!concurrent.auth_user_id){
+         const {data:linked,error:linkError}=await admin.from("nanz_recruiter_profiles")
+           .update({auth_user_id:user.id,discord_username:username,updated_at:new Date().toISOString()})
+           .eq("id",concurrent.id).is("auth_user_id",null).select("*").maybeSingle();
+         if(linkError||!linked)return json({error:"identity_link_conflict"},409);
+         profile=linked;
+       }else profile=concurrent;
+     }else profile=created;
+     await admin.from("nanz_recruiter_audit_logs").insert({
+       actor_discord_id:discordId,action:"TRAINEE_PROFILE_RECOVERED_ON_DISCORD_LOGIN",
+       target_ref:discordId,details:{source:"verified_discord_recruiter_trainee_role",profile_id:profile.id}
+     });
+   }
  }
- if(profile.discord_user_id!==discordId)return json({error:"identity_mismatch"},403);
+ if(!profile||profile.discord_user_id!==discordId)return json({error:"identity_mismatch"},403);
  if(action==="bootstrap"){
    const {data:mods,error:modsErr}=await admin.from("nanz_recruiter_modules").select("slug,title,description,sort_order,pass_percent").eq("is_active",true).order("sort_order");
    if(modsErr)return json({error:"modules_load_failed"},500);
