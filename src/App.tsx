@@ -204,6 +204,18 @@ function App() {
   const [applicationStatus, setApplicationStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [applicationReference, setApplicationReference] = useState<string | null>(null);
   const [adminMode, setAdminMode] = useState<boolean>(() => window.location.hash === '#admin');
+  const [staffAdminRole, setStaffAdminRole] = useState<'owner' | 'senior_recruiter' | ''>(() => {
+    const role = window.sessionStorage.getItem('nanz_admin_role');
+    return role === 'owner' || role === 'senior_recruiter' ? role : '';
+  });
+  useEffect(() => {
+    const syncStaffRole = () => {
+      const role = window.sessionStorage.getItem('nanz_admin_role');
+      setStaffAdminRole(role === 'owner' || role === 'senior_recruiter' ? role : '');
+    };
+    window.addEventListener('nanz-admin-role-change', syncStaffRole);
+    return () => window.removeEventListener('nanz-admin-role-change', syncStaffRole);
+  }, []);
   const [notifications, setNotifications] = useState<NanzNotification[]>([]);
   const { rankState, rewards, liveMembers, snapshots, avatars } = useLiveData();
   const { timeLabel } = useCountdown(rankState);
@@ -412,7 +424,7 @@ function App() {
       </aside>
 
       <main>
-        {adminMode && <><AdminDiagnostics rankState={rankState} liveMembers={liveMembers} snapshots={snapshots} onSync={async () => { await supabase.functions.invoke('nanz-ranking'); }} /><StaffAdmin /><DiscordAdmin passkey={window.sessionStorage.getItem('nanz_staff_key') ?? ''} /></>}
+        {adminMode && <><StaffAdmin />{staffAdminRole === 'owner' && <><AdminDiagnostics rankState={rankState} liveMembers={liveMembers} snapshots={snapshots} onSync={async () => { await supabase.functions.invoke('nanz-ranking'); }} /><DiscordAdmin passkey={window.sessionStorage.getItem('nanz_staff_key') ?? ''} /></>}</>}
 
         {!adminMode && <>
         {activeSection === 'home' && <Home members={liveMembers} onNavigate={navigate} onProfile={(member) => setProfile({ member, rank: 0 })} timeLabel={timeLabel} rankState={rankState} rewards={rewards} avatars={avatars} />}
