@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ArrowDown, ArrowRight, Award, BookOpen, CheckCircle2, Clock3, GraduationCap, ShieldCheck, Target, Users, ClipboardCheck, LogIn, LogOut, LoaderCircle, LockKeyhole } from 'lucide-react';
-import './recruiter-academy.css';\nimport './recruiter-module-experience.css';
+import './recruiter-academy.css';
+import './recruiter-module-experience.css';
 
 const modules = [
  {id:'fundamentals',number:'01',title:'Recruitment Fundamentals',description:'Learn the NANZ recruitment standard, your responsibilities as a Trainee, confidentiality, fair selection and how to make evidence-based recommendations.',duration:'5–8 MIN',lessons:5,pass:80},
