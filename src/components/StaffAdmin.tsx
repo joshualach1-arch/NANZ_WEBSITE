@@ -71,7 +71,7 @@ export function StaffAdmin() {
       body:JSON.stringify({
         action,
         ...payload,
-        discord_access_token:(sessionData.session as typeof sessionData.session & {provider_token?:string|null})?.provider_token || ''
+        discord_access_token:(sessionData.session as unknown as {provider_token?:string|null}|null)?.provider_token || ''
       })
     });
     const data=await res.json().catch(()=>null);
