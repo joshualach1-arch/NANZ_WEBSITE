@@ -57,7 +57,9 @@ export default function RecruiterAcademy(){
  useEffect(()=>{if(session){void loadAcademyAccount()}else{setAcademyAccount(null);setQuizResult({});setRead({});setAuthError('')}},[session?.user?.id]);
  const signInWithDiscord=async()=>{setAuthError('');const {error}=await supabase.auth.signInWithOAuth({provider:'discord',options:{redirectTo:window.location.origin+'/training'}});if(error)setAuthError(error.message)};
  const signOut=async()=>{await supabase.auth.signOut();setAcademyAccount(null);setActiveView('home')};
- useEffect(()=>{const syncTrainingRoute=()=>setActiveView(window.location.pathname==='/training/modules'?'modules':'home');window.addEventListener('popstate',syncTrainingRoute);return()=>window.removeEventListener('popstate',syncTrainingRoute)},[]);\n const setTrainingView=(view:'home'|'modules'|'lesson'|'quiz')=>{setActiveView(view);if(view==='modules'&&window.location.pathname!=='/training/modules')window.history.pushState({},'', '/training/modules');if(view==='home'&&window.location.pathname!=='/training')window.history.pushState({},'', '/training');};\n const currentModule=modules.find(m=>m.id===moduleId)||modules[0];
+ useEffect(()=>{const syncTrainingRoute=()=>setActiveView(window.location.pathname==='/training/modules'?'modules':'home');window.addEventListener('popstate',syncTrainingRoute);return()=>window.removeEventListener('popstate',syncTrainingRoute)},[]);
+ const setTrainingView=(view:'home'|'modules'|'lesson'|'quiz')=>{setActiveView(view);if(view==='modules'&&window.location.pathname!=='/training/modules')window.history.pushState({},'', '/training/modules');if(view==='home'&&window.location.pathname!=='/training')window.history.pushState({},'', '/training');};
+ const currentModule=modules.find(m=>m.id===moduleId)||modules[0];
  const lessonList=lessons[moduleId]||[];
  const modulePassed=(id:string)=>!!academyAccount?.attempts?.some(a=>a.module_slug===id&&a.passed);
  const done=modules.filter(m=>modulePassed(m.id)).length;
