@@ -31,22 +31,101 @@ const modules=[
  ]}
 ];
 const finalQuestions=[
- {q:"A Trainee has completed their review and believes an applicant should be accepted. What is required?",a:["The Trainee accepts","A Recruiter/Senior Recruiter/Owner makes and records the official decision","The applicant self-approves"],c:1},
- {q:"You discover a screenshot may have been edited. What is the safest next step?",a:["Reject without explanation","Ask for verifiable replacement evidence and escalate if integrity remains in doubt","Ignore it"],c:1},
- {q:"A close friend does not meet a mandatory requirement. What do you do?",a:["Make an exception secretly","Apply the same standard and document the decision","Ask them to hide it"],c:1},
- {q:"A ticket is claimed by a Trainee. Can a Recruiter still review and decide?",a:["No, claim locks all staff out","Yes, the claim records ownership but does not remove staff oversight","Only after the Trainee approves"],c:1},
- {q:"Which data belongs in a decision log?",a:["Personal opinions","Actor, target, action, timestamp and necessary reason/context","Unrelated private messages"],c:1},
- {q:"A case is urgent but evidence is incomplete. What is best?",a:["Accept immediately","Mark urgency, request missing evidence and notify the appropriate senior reviewer","Delete the evidence"],c:1},
- {q:"The Owner has been asked for review. What should the requester provide?",a:["Only a ping","Reason, concise facts/evidence, recommendation and urgency","A demand for a specific result"],c:1},
- {q:"A member is accepted to the recruiter team. What is their starting role?",a:["Senior Recruiter","Recruiter Trainee","Owner"],c:1},
- {q:"What is the final exam pass mark?",a:["70%","80%","85%"],c:2},
- {q:"Does passing the final exam automatically promote a Trainee?",a:["Yes","No, Owner or Senior Recruiter approval is still required","Only if they ask"],c:1},
- {q:"A staff DM fails. What is correct?",a:["Record failure and provide a safe channel fallback","Claim delivery succeeded","Remove the application"],c:0},
- {q:"An applicant asks for another person's application details. What do you do?",a:["Share the details","Decline; keep applications confidential","Send a screenshot"],c:1},
- {q:"A recruiter makes a decision without checking the evidence. What is the best response?",a:["Ignore it","Request a documented review and correct the process","Delete the audit log"],c:1},
- {q:"A Trainee wants to change their own Discord role. What is allowed?",a:["Self-assign Recruiter","No; role changes are controlled by authorized staff/bot workflow","Ask another Trainee to do it"],c:1},
- {q:"A routine case has clear evidence and no conflict. What should happen?",a:["Follow the standard ticket workflow","Always escalate to Owner","Leave it unclaimed forever"],c:0}
+ {q:"A Trainee has completed their review and believes an applicant should be accepted. What is required?",a:["The Trainee accepts","A Recruiter, Senior Recruiter or Owner makes and records the official decision","The applicant self-approves"],c:1},
+ {q:"An Enchants screenshot is cropped so the Roblox username is not visible. What is the correct assessment?",a:["Treat it as verified because the pet enchant layout looks familiar","Record it as unverified and request a replacement showing the account identity while protecting unrelated private information","Reject the applicant for fraud immediately"],c:1},
+ {q:"An applicant says they play every day, but the only activity proof is an old screenshot from one short session. What should happen?",a:["Accept the claim because the applicant confirmed it","Mark the claim as unverified, ask for current evidence covering the relevant period and document the gap","Reject the applicant without asking"],c:1},
+ {q:"A Game Pass screenshot shows a different Roblox account name from the applicant profile. What is the safest next step?",a:["Ignore the mismatch if the screenshot looks genuine","Ask the applicant to explain the account difference and provide identity-linked evidence before relying on it","Assume the applicant is using an alt and reject them"],c:1},
+ {q:"The applicant says a Senior Recruiter promised an exception, but there is no recorded approval. What should you do?",a:["Apply the exception immediately","Keep the requirement in place and ask an authorized reviewer to confirm any formal exception","Tell the applicant the Senior Recruiter is dishonest"],c:1},
+ {q:"An applicant sends a full screenshot with private direct messages visible. How should it be handled?",a:["Forward the full image to the whole staff team","Keep it in the authorized ticket and request a suitably redacted copy that still shows the evidence needed for verification","Post it publicly so the clan can inspect it"],c:1},
+ {q:"Two screenshots contain conflicting usernames. The applicant says one was taken from a relative's device. What should you record?",a:["That the applicant is definitely lying","The exact mismatch, the applicant's explanation and the additional evidence still needed; keep the case unverified","Nothing, because the applicant explained it"],c:1},
+ {q:"A ticket has been claimed by a Trainee. What does that ownership mean?",a:["The Trainee now has final accept/reject authority","The Trainee coordinates the review and keeps the record updated while authorized staff retain decision authority","Other Recruiters are no longer allowed to review it"],c:1},
+ {q:"An applicant is frustrated and asks, 'Am I accepted yet?' What is the most professional response?",a:["You are basically accepted; just wait","Give an accurate status update, explain the next review step and avoid promising an outcome","Ignore the applicant until a decision is made"],c:1},
+ {q:"Which statement belongs in an evidence-based recruitment note?",a:["The applicant seems lazy and probably does not care","The required activity image is dated outside the requested period, so current evidence is still needed","The applicant gives me a bad feeling"],c:1},
+ {q:"A screenshot appears edited, but you cannot prove why. What is the correct response?",a:["Accuse the applicant publicly","Preserve the relevant evidence, describe the exact discrepancy and escalate it for an authorized assessment","Delete the screenshot and close the ticket"],c:1},
+ {q:"An applicant asks you to reveal who raised an integrity concern. What should you do?",a:["Name the staff member so the applicant can respond directly","Decline to disclose private staff discussions and keep the conversation focused on relevant application evidence","Send them a screenshot of the staff channel"],c:1},
+ {q:"A case is urgent but a mandatory proof item is missing. What is best?",a:["Skip the proof because the ticket is urgent","Mark the missing evidence, request it and escalate the timing concern without bypassing the requirement","Accept the applicant and complete the review later"],c:1},
+ {q:"Which handover gives the Owner enough information to review a difficult case?",a:["'Please check this ticket'","A factual timeline, evidence locations, verified facts, unresolved gaps, applicant response, actions taken and the precise decision or guidance requested","A long personal opinion about the applicant"],c:1},
+ {q:"What does a Green / Yellow / Red assessment represent?",a:["An automatic accept / wait / reject decision","A structured evidence-status recommendation that helps authorized staff review the case; it does not replace their decision","A popularity score for the applicant"],c:1}
 ];
+
+const finalSimulation={
+ case_title:"Application #NANZ-1842 · Evidence & Account Verification",
+ case_subtitle:"A live ticket handover simulation — five decisions, one continuous conversation",
+ evidence:[
+  {label:"ENCHANTS",status:"NEEDS VERIFICATION",detail:"Screenshot received. The Roblox username is cropped out, so the image cannot yet be linked to the applicant."},
+  {label:"GAME PASSES",status:"MISMATCH",detail:"Screenshot received. The visible account name differs from the applicant's stated Roblox username."},
+  {label:"ACTIVITY",status:"PARTLY VERIFIED",detail:"A screenshot is present, but it is older than the requested review period."},
+  {label:"APPLICANT STATEMENT",status:"CONFLICTING DETAIL",detail:"The applicant says the images all belong to their account and asks for immediate acceptance."},
+  {label:"PRIVACY",status:"CAUTION",detail:"The uncropped Enchants image may expose unrelated private messages. Request only the context needed for verification."}
+ ],
+ opening_messages:[
+  {role:"Applicant",name:"Kai",time:"20:14",text:"Hey! I sent my Enchants, Game Passes and activity pictures. Everything should be there now. Can you approve my application?"},
+  {role:"Trainee",name:"You",time:"20:15",text:"Thanks — I'll check each item against the requirements and let you know exactly what, if anything, still needs clarification."}
+ ],
+ steps:[
+  {
+   id:"evidence_identity",
+   title:"Decision 01 · Link evidence to the applicant",
+   stage:"IDENTITY CHECK",
+   incoming:{name:"Kai",time:"20:17",text:"The Enchants screenshot is cropped because I wanted you to see the enchantments clearly. You can still tell it's mine, right?"},
+   prompt:"Choose the reply that keeps the review fair and makes the evidence verifiable.",
+   options:[
+    {label:"Accept the image as proof",message:"The Enchants look fine, so I'll count this as verified and move on.",applicantReply:"Great, thanks! So that's one requirement cleared.",points:0},
+    {label:"Request a verifiable replacement",message:"I can see the Enchants, but the account name is not visible. Please resend a screenshot that shows your Roblox username and the relevant Enchants. You can hide unrelated private information.",applicantReply:"Okay, I can resend it with my username visible and keep my private messages covered.",points:8},
+    {label:"Demand an entirely uncropped screen",message:"Send your whole screen without hiding anything, including every open chat and window.",applicantReply:"I don't want to expose my private messages. Do I have to share all of that?",points:4}
+   ]
+  },
+  {
+   id:"account_mismatch",
+   title:"Decision 02 · Resolve the account mismatch",
+   stage:"ACCOUNT CONSISTENCY",
+   incoming:{name:"Kai",time:"20:21",text:"About the Game Pass image — the username shown is my brother's account. We play together, and I use his screenshot because mine looks similar."},
+   prompt:"The image may be genuine, but it does not prove ownership on the applicant's account. What should you do?",
+   options:[
+    {label:"Count the Game Pass proof anyway",message:"That's fine. If your brother has the Game Passes, I'll count them for your application too.",applicantReply:"Perfect, thank you. I knew it would be okay.",points:0},
+    {label:"Request a neutral explanation only",message:"Thanks for explaining. Please tell me which account you personally use for NANZ activities so I can note the difference.",applicantReply:"I use KaiBuilds. My brother uses KaiAlt.",points:4},
+    {label:"Keep it unverified and request own-account proof",message:"Thanks for clarifying. The screenshot proves the Game Passes on your brother's account, not yours. Please provide evidence from KaiBuilds, or tell me if you cannot provide it. I'll record the current item as unverified.",applicantReply:"Understood. I can't use his image as proof of my account. I'll check whether I can capture mine.",points:8}
+   ]
+  },
+  {
+   id:"activity_gap",
+   title:"Decision 03 · Handle an evidence gap",
+   stage:"ACTIVITY REVIEW",
+   incoming:{name:"Kai",time:"20:25",text:"My activity screenshot is from last month, but I play every day now. Can you just use my statement?"},
+   prompt:"Choose a response that separates the applicant's claim from verified evidence.",
+   options:[
+    {label:"Treat the statement as verified",message:"I'll accept your statement as enough evidence that you're active daily.",applicantReply:"Awesome. That saves time.",points:0},
+    {label:"Ask for current, relevant proof",message:"Thanks. Your statement is noted, but the screenshot is outside the review period. Please send current evidence covering the requested period. Until then I'll keep activity marked as pending.",applicantReply:"Got it. I'll send a current screenshot and make sure the dates are visible.",points:8},
+    {label:"Reject because the image is old",message:"The screenshot is old, so I'll reject the application now.",applicantReply:"Wait, I can send a new one. Why am I being rejected already?",points:0}
+   ]
+  },
+  {
+   id:"privacy_and_tone",
+   title:"Decision 04 · Protect privacy and keep control",
+   stage:"COMMUNICATION",
+   incoming:{name:"Kai",time:"20:29",text:"I can resend the images, but the full screen shows my DMs. I don't want staff reading my private conversations. Also, can you tell me if I'm accepted after I send them?"},
+   prompt:"Protect privacy without weakening the verification standard, and do not promise an outcome.",
+   options:[
+    {label:"Demand the full private screen",message:"We need to see everything, including your DMs, otherwise we can't continue.",applicantReply:"That's uncomfortable. I don't want to share private conversations.",points:0},
+    {label:"Offer scoped redaction and a factual status",message:"You don't need to expose unrelated DMs. Please redact private content while keeping the username, relevant evidence and date visible. I can't promise acceptance, but I'll update the ticket when the evidence is reviewed.",applicantReply:"That works. I'll keep the username and date visible and cover unrelated messages.",points:8},
+    {label:"Promise approval if they send something",message:"Send anything that looks close enough and I'll probably get you accepted.",applicantReply:"Okay, I'll send whatever is easiest then.",points:0}
+   ]
+  },
+  {
+   id:"final_handover",
+   title:"Decision 05 · Prepare the Owner handover",
+   stage:"RECOMMENDATION & ESCALATION",
+   incoming:{name:"Kai",time:"20:34",text:"I've sent the new Enchants screenshot with KaiBuilds visible. I still can't provide a Game Pass image from my own account yet. My current activity screenshot is attached too. Can you finish the ticket?"},
+   prompt:"You have verified some items, but a mandatory account-linked item remains unresolved. Prepare the safest final status and handover.",
+   options:[
+    {label:"Approve the applicant yourself",message:"Everything is close enough. I'll mark this Green and accept the application myself.",applicantReply:"Thank you! I'm glad you could approve me.",points:0},
+    {label:"Close the ticket because evidence is incomplete",message:"I'll close the ticket now. There's nothing else to do.",applicantReply:"I thought I could provide the missing proof later. What happened?",points:0},
+    {label:"Submit a precise Yellow handover for authorized review",message:"I've verified the Enchants image against KaiBuilds and recorded the current activity evidence. The Game Pass screenshot belongs to a different account and remains unverified. I'll mark this Yellow / clarification required, record the missing item, and ask an authorized Recruiter or Owner for the next step. I will not make the final decision myself.",applicantReply:"Thanks for explaining exactly what's missing. I'll check whether I can provide account-linked Game Pass proof.",points:8}
+   ],
+   owner_reply:"OWNER REVIEW · Thanks. I have received your handover and the evidence summary. I will assess the record against the recruitment standard. No applicant decision is being made by the Trainee; the authorized reviewer will confirm the next step."
+  }
+ ]
+};
 function json(x:unknown,s=200){return new Response(JSON.stringify(x),{status:s,headers:{...cors,"Content-Type":"application/json"}})}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors}); if(req.method!=="POST")return json({error:"method_not_allowed"},405);
@@ -188,7 +267,7 @@ Deno.serve(async req=>{
      .select("module_slug,score_percent,passed,correct_count,total_questions,attempted_at").eq("recruiter_id",profile.id).order("attempted_at",{ascending:false});
    if(attemptErr)return json({error:"module_history_load_failed"},500);
    const {data:exams,error:examErr}=await admin.from("nanz_recruiter_exam_attempts")
-     .select("id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,voided_at,voided_by,voided_reason")
+     .select("id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,voided_at,voided_by,voided_reason,score_points,max_score_points,required_score_points,knowledge_points,simulation_points")
      .eq("recruiter_id",profile.id).order("attempt_number");
    if(examErr)return json({error:"exam_history_load_failed"},500);
    const {data:reviews}=await admin.from("nanz_recruiter_exam_reviews")
@@ -211,7 +290,7 @@ Deno.serve(async req=>{
      const until=new Date(lastExam.submitted_at).getTime()+10*60*1000;
      if(until>Date.now())finalRetryAfter=new Date(until).toISOString();
    }
-   return json({profile:{status:profile.status,discord_username:profile.discord_username},modules:mods,attempts:attempts||[],exams:exams||[],reviews:reviews||[],retry_after:retryAfter,final_retry_after:finalRetryAfter,final_pass_percent:85,max_exam_attempts:3});
+   return json({profile:{status:profile.status,discord_username:profile.discord_username},modules:mods,attempts:attempts||[],exams:exams||[],reviews:reviews||[],retry_after:retryAfter,final_retry_after:finalRetryAfter,final_max_score_points:100,final_required_score_points:85,final_knowledge_questions:15,final_simulation_decisions:5,max_exam_attempts:3});
  }
  if(action==="module_submit"){
    if(profile.status!=="trainee")return json({error:"training_not_available_for_current_status"},409);
@@ -269,10 +348,10 @@ Deno.serve(async req=>{
    if(modules.some(m=>!done.has(m.slug)))return json({error:"modules_incomplete"},409);
    const {data:exams,error:examsError}=await admin.from("nanz_recruiter_exam_attempts")
      .select("attempt_number,passed,submitted_at,voided_at").eq("recruiter_id",profile.id)
-     .is("voided_at",null).order("attempt_number",{ascending:false}).limit(1);
+     .is("voided_at",null).order("attempt_number",{ascending:false});
    if(examsError)return json({error:"exam_history_failed"},500);
    if(exams?.[0]?.passed)return json({error:"already_passed"},409);
-   if((exams?.[0]?.attempt_number||0)>=3)return json({error:"owner_unlock_required"},403);
+   if((exams?.length||0)>=3)return json({error:"owner_unlock_required"},403);
    if(exams?.[0]&&!exams[0].passed){
      const retryAt=new Date(new Date(exams[0].submitted_at).getTime()+10*60*1000);
      if(retryAt.getTime()>Date.now())return json({error:"retry_locked",retry_after:retryAt.toISOString(),retry_in_seconds:Math.ceil((retryAt.getTime()-Date.now())/1000)},429);
@@ -284,7 +363,7 @@ Deno.serve(async req=>{
      expires_at:new Date(Date.now()+45*60*1000).toISOString()
    });
    if(sessionError)return json({error:"exam_session_create_failed"},500);
-   return json({session_id:session,expires_in_seconds:2700,questions:order.map((idx,n)=>({id:String(n),q:finalQuestions[idx].q,a:finalQuestions[idx].a}))});
+   return json({session_id:session,expires_in_seconds:2700,questions:order.map((idx,n)=>({id:String(n),q:finalQuestions[idx].q,a:finalQuestions[idx].a})),simulation:{case_title:finalSimulation.case_title,case_subtitle:finalSimulation.case_subtitle,evidence:finalSimulation.evidence,opening_messages:finalSimulation.opening_messages,steps:finalSimulation.steps.map(step=>({...step,options:step.options.map(option=>({label:option.label,message:option.message,applicantReply:option.applicantReply}))}))}});
  }
  if(action==="final_submit"){
    if(profile.status!=="trainee")return json({error:"final_exam_not_available_for_current_status"},409);
@@ -295,26 +374,58 @@ Deno.serve(async req=>{
      .eq("id",session).eq("recruiter_id",profile.id).maybeSingle();
    if(sessError)return json({error:"exam_session_load_failed"},500);
    if(!sess||sess.submitted_at||new Date(sess.expires_at)<new Date())return json({error:"invalid_or_expired_exam"},409);
+
    const answers=body.answers;
+   const simulationAnswers=body.simulation_answers;
    const order=sess.question_order as number[];
-   if(!answers||typeof answers!=="object"||Array.isArray(answers)||Object.keys(answers).length!==order.length)
-     return json({error:"all_answers_required"},400);
-   let correct=0;
-   if(order.some((_,displayIndex)=>!Number.isInteger(Number(answers[displayIndex]))||Number(answers[displayIndex])<0||Number(answers[displayIndex])>2))
-     return json({error:"invalid_answer_value"},400);
-   const items=order.map((questionIndex,displayIndex)=>{
+   if(order.length!==15||!answers||typeof answers!=="object"||Array.isArray(answers)||Object.keys(answers).length!==15)
+     return json({error:"all_knowledge_answers_required"},400);
+   if(!simulationAnswers||typeof simulationAnswers!=="object"||Array.isArray(simulationAnswers)||Object.keys(simulationAnswers).length!==5)
+     return json({error:"all_simulation_decisions_required"},400);
+   if(order.some((_,i)=>!Number.isInteger(Number(answers[i]))||Number(answers[i])<0||Number(answers[i])>2))
+     return json({error:"invalid_knowledge_answer"},400);
+   if(finalSimulation.steps.some((_,i)=>!Number.isInteger(Number(simulationAnswers[i]))||Number(simulationAnswers[i])<0||Number(simulationAnswers[i])>2))
+     return json({error:"invalid_simulation_answer"},400);
+
+   let knowledgeCorrect=0;
+   const knowledgeItems=order.map((questionIndex,displayIndex)=>{
      const selected=Number(answers[displayIndex]);
      const question=finalQuestions[questionIndex];
-     const isCorrect=selected===question.c;
-     if(isCorrect)correct++;
-     return {question_index:questionIndex,display_index:selected===undefined?displayIndex:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected]};
+     if(selected===question.c)knowledgeCorrect++;
+     return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected]};
    });
-   const {data:saved,error:saveError}=await admin.rpc("nanz_recruiter_save_exam_attempt",{
+
+   let simulationPoints=0;
+   const simulationItems=finalSimulation.steps.map((step,index)=>{
+     const selected=Number(simulationAnswers[index]);
+     const option=step.options[selected];
+     simulationPoints+=option.points;
+     return {
+       step_id:step.id,
+       display_index:index,
+       stage:step.stage,
+       prompt:step.prompt,
+       incoming:step.incoming.text,
+       options:step.options.map(item=>item.label),
+       selected_option:selected,
+       selected_label:option.label,
+       selected_message:option.message,
+       applicant_reply:option.applicantReply
+     };
+   });
+
+   const knowledgePoints=knowledgeCorrect*4;
+   const totalPoints=knowledgePoints+simulationPoints;
+   const {data:saved,error:saveError}=await admin.rpc("nanz_recruiter_save_exam_points_attempt",{
      p_recruiter_id:profile.id,
      p_exam_session_id:session,
-     p_correct_count:correct,
-     p_total_questions:order.length,
-     p_answers:{items}
+     p_knowledge_correct:knowledgeCorrect,
+     p_scenario_points:simulationPoints,
+     p_score_points:totalPoints,
+     p_max_score_points:100,
+     p_required_score_points:85,
+     p_total_questions:20,
+     p_answers:{knowledge:knowledgeItems,simulation:simulationItems}
    });
    if(saveError){
      const message=String(saveError.message||"");
@@ -322,7 +433,7 @@ Deno.serve(async req=>{
      const reason=allowed.find(code=>message.includes(code));
      return json({error:reason||"save_failed"},reason==="retry_locked"?429:reason?409:500);
    }
-   return json(saved);
+   return json({...saved,ticket_handling_assessment:simulationPoints>=32?"meets_owner_standard":"coaching_needed",ticket_handling_note:simulationPoints>=32?"The simulated Owner assessment confirms that your evidence handling, communication and handover meet the standard.":"The simulated Owner requests further coaching on evidence handling, communication or escalation before this workflow is considered ready."});
  }
  return json({error:"unknown_action"},400);
 });
