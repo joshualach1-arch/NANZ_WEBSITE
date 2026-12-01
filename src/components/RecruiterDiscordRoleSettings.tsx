@@ -72,11 +72,11 @@ export function RecruiterDiscordRoleSettings({
       {loading ? <div className="sa-academy-empty">Loading Discord role configuration…</div> : (
         <div className="na-admin-role-config-grid">
           <label>
-            **Owner role ID**
+            <strong>Owner role ID</strong>
             <input value={ownerRoleId} onChange={(event) => setOwnerRoleId(event.target.value)} inputMode="numeric" placeholder="Discord Owner role snowflake"/>
           </label>
           <label>
-            **Senior Recruiter role ID**
+            <strong>Senior Recruiter role ID</strong>
             <input value={seniorRoleId} onChange={(event) => setSeniorRoleId(event.target.value)} inputMode="numeric" placeholder="Discord Senior Recruiter role snowflake"/>
           </label>
           <button type="button" className="btn-pill active" onClick={() => void save()} disabled={saving || loading}>
