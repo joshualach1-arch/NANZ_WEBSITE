@@ -422,7 +422,7 @@ export function RecruiterAcademyOverview({passkey,authRequest,accessRole}:{
               <article><span>SUCCESSFUL ATTEMPT</span><b className="passed">{firstPassedAttempt?'#'+firstPassedAttempt.attempt_number:'—'}</b><small>{firstPassedAttempt?'Passed '+shortDate(firstPassedAttempt.submitted_at):'Not passed yet'}</small></article>
               <article><span>MODULE ATTEMPTS</span><b>{totalModuleAttempts}</b><small>{selectedItem.completed_modules} modules completed</small></article>
             </div>
-            {firstPassedAttempt&&<div className="na-admin-v2-success-banner"><span><Trophy size={18}/></span><div><b>Certification standard achieved</b><small>{displayName(selectedItem.profile)} passed the final examination on attempt #{firstPassedAttempt.attempt_number}, after {firstPassedAttempt.attempt_number-1} unsuccessful attempt(s).</small></div></div>}
+            {firstPassedAttempt&&<div className="na-admin-v2-success-banner"><span><Trophy size={18}/></span><div><b>Certification standard achieved</b><small>{displayName(selectedItem.profile)} passed the final examination on attempt #{firstPassedAttempt.attempt_number}, after {failedAttempts.length} failed attempt(s).</small></div></div>}
             <div className="na-admin-v2-timeline">
               {[...examAttempts].sort((a,b)=>new Date(b.submitted_at).getTime()-new Date(a.submitted_at).getTime()).map(attempt=><article key={attempt.id} className="na-admin-v2-timeline-event">
                 <span className={'na-admin-v2-timeline-mark '+(attempt.voided_at?'neutral':attempt.passed?'passed':'failed')}>{attempt.voided_at?<History size={13}/>:attempt.passed?<CheckCircle2 size={13}/>:<X size={13}/>}</span>
@@ -448,7 +448,9 @@ export function RecruiterAcademyOverview({passkey,authRequest,accessRole}:{
 
 function ModuleCard({module,compact=false}:{module:ModuleProgress;compact?:boolean}) {
   const latest=module.latest_attempt;
-  const firstPassed=[...module.attempts].sort((a,b)=>new Date(a.attempted_at).getTime()-new Date(b.attempted_at).getTime()).find(attempt=>attempt.passed);
+  const chronologicalAttempts=[...module.attempts].sort((a,b)=>new Date(a.attempted_at).getTime()-new Date(b.attempted_at).getTime());
+  const firstPassedIndex=chronologicalAttempts.findIndex(attempt=>attempt.passed);
+  const firstPassed=firstPassedIndex>=0?chronologicalAttempts[firstPassedIndex]:null;
   const failed=module.attempts.filter(attempt=>!attempt.passed).length;
   return <article className={'na-admin-v2-module-card '+(module.passed?'passed':'')+(compact?' compact':'')}>
     <div className="na-admin-v2-module-head"><span className="na-admin-v2-module-number">MODULE {String(module.sort_order).padStart(2,'0')}</span><em className={module.passed?'passed':module.status==='not_started'?'not-started':'incomplete'}>{module.passed?'PASSED':module.status==='not_started'?'NOT STARTED':'IN PROGRESS'}</em></div>
@@ -456,7 +458,7 @@ function ModuleCard({module,compact=false}:{module:ModuleProgress;compact?:boole
     <div className="na-admin-v2-module-score"><strong>{latest?Number(latest.score_percent).toFixed(0)+'%':'—'}</strong><span>{latest?'Latest result':'No attempt yet'}</span><b>{module.best_score_percent?Number(module.best_score_percent).toFixed(0)+'% best':'— best'}</b></div>
     <ProgressBar value={latest?Number(latest.score_percent):0} tone={module.passed?'green':'blue'}/>
     <div className="na-admin-v2-module-stats"><span>Required <b>{module.pass_percent}%</b></span><span>{module.attempts.length} attempts</span><span>{failed} failed</span></div>
-    {firstPassed&&<div className="na-admin-v2-module-success"><CheckCircle2 size={12}/>Passed on attempt #{firstPassed.id?module.attempts.findIndex(item=>item.id===firstPassed.id)+1:'—'} · {shortDate(firstPassed.attempted_at)}</div>}
+    {firstPassed&&<div className="na-admin-v2-module-success"><CheckCircle2 size={12}/>Passed on attempt #{firstPassedIndex+1} · {shortDate(firstPassed.attempted_at)}</div>}
     {!firstPassed&&module.attempts.length>0&&<div className="na-admin-v2-module-fail-note"><Clock3 size={12}/>No passing attempt recorded yet</div>}
     {!compact&&module.attempts.length>0&&<div className="na-admin-v2-module-attempts">
       <div className="na-admin-v2-attempts-heading"><b>ATTEMPT HISTORY</b><span>{module.attempts.length} recorded</span></div>
