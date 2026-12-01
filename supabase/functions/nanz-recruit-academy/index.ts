@@ -30,102 +30,77 @@ const modules=[
   {q:"Which handover gives the Owner enough information to review a serious case?",a:["“This applicant seems suspicious. Please check.”","A factual timeline, the exact concern, relevant evidence location, actions already taken, applicant response and the decision or guidance needed","A screenshot sent by direct message with no explanation"],c:1}
  ]}
 ];
-const finalQuestions=[
- {q:"A Trainee has completed their review and believes an applicant should be accepted. What is required?",a:["The Trainee accepts","A Recruiter, Senior Recruiter or Owner makes and records the official decision","The applicant self-approves"],c:1},
- {q:"An Enchants screenshot is cropped so the Roblox username is not visible. What is the correct assessment?",a:["Treat it as verified because the pet enchant layout looks familiar","Record it as unverified and request a replacement showing the account identity while protecting unrelated private information","Reject the applicant for fraud immediately"],c:1},
- {q:"An applicant says they play every day, but the only activity proof is an old screenshot from one short session. What should happen?",a:["Accept the claim because the applicant confirmed it","Mark the claim as unverified, ask for current evidence covering the relevant period and document the gap","Reject the applicant without asking"],c:1},
- {q:"A Game Pass screenshot shows a different Roblox account name from the applicant profile. What is the safest next step?",a:["Ignore the mismatch if the screenshot looks genuine","Ask the applicant to explain the account difference and provide identity-linked evidence before relying on it","Assume the applicant is using an alt and reject them"],c:1},
- {q:"The applicant says a Senior Recruiter promised an exception, but there is no recorded approval. What should you do?",a:["Apply the exception immediately","Keep the requirement in place and ask an authorized reviewer to confirm any formal exception","Tell the applicant the Senior Recruiter is dishonest"],c:1},
- {q:"An applicant sends a full screenshot with private direct messages visible. How should it be handled?",a:["Forward the full image to the whole staff team","Keep it in the authorized ticket and request a suitably redacted copy that still shows the evidence needed for verification","Post it publicly so the clan can inspect it"],c:1},
- {q:"Two screenshots contain conflicting usernames. The applicant says one was taken from a relative's device. What should you record?",a:["That the applicant is definitely lying","The exact mismatch, the applicant's explanation and the additional evidence still needed; keep the case unverified","Nothing, because the applicant explained it"],c:1},
- {q:"A ticket has been claimed by a Trainee. What does that ownership mean?",a:["The Trainee now has final accept/reject authority","The Trainee coordinates the review and keeps the record updated while authorized staff retain decision authority","Other Recruiters are no longer allowed to review it"],c:1},
- {q:"An applicant is frustrated and asks, 'Am I accepted yet?' What is the most professional response?",a:["You are basically accepted; just wait","Give an accurate status update, explain the next review step and avoid promising an outcome","Ignore the applicant until a decision is made"],c:1},
- {q:"Which statement belongs in an evidence-based recruitment note?",a:["The applicant seems lazy and probably does not care","The required activity image is dated outside the requested period, so current evidence is still needed","The applicant gives me a bad feeling"],c:1},
- {q:"A screenshot appears edited, but you cannot prove why. What is the correct response?",a:["Accuse the applicant publicly","Preserve the relevant evidence, describe the exact discrepancy and escalate it for an authorized assessment","Delete the screenshot and close the ticket"],c:1},
- {q:"An applicant asks you to reveal who raised an integrity concern. What should you do?",a:["Name the staff member so the applicant can respond directly","Decline to disclose private staff discussions and keep the conversation focused on relevant application evidence","Send them a screenshot of the staff channel"],c:1},
- {q:"A case is urgent but a mandatory proof item is missing. What is best?",a:["Skip the proof because the ticket is urgent","Mark the missing evidence, request it and escalate the timing concern without bypassing the requirement","Accept the applicant and complete the review later"],c:1},
- {q:"Which handover gives the Owner enough information to review a difficult case?",a:["'Please check this ticket'","A factual timeline, evidence locations, verified facts, unresolved gaps, applicant response, actions taken and the precise decision or guidance requested","A long personal opinion about the applicant"],c:1},
- {q:"What does a Green / Yellow / Red assessment represent?",a:["An automatic accept / wait / reject decision","A structured evidence-status recommendation that helps authorized staff review the case; it does not replace their decision","A popularity score for the applicant"],c:1}
-];
 
+const shuffledIndices=(length:number)=>{
+ const values=Array.from({length},(_,i)=>i);
+ for(let i=values.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[values[i],values[j]]=[values[j],values[i]];}
+ return values;
+};
+const isPermutation=(v:unknown,n:number):v is number[]=>Array.isArray(v)&&v.length===n&&new Set(v).size===n&&v.every(x=>Number.isInteger(x)&&x>=0&&x<n);
+const finalQuestions=[
+ {q:"Kai's Enchants image shows the requested items, but the Roblox username has been cropped out. What can you safely record?",a:["The interface looks familiar, so the requirement is verified.","The image is not linked to KaiBuilds; request a replacement showing the relevant Enchants and account name.","The missing username proves impersonation, so reject immediately."],c:1,explanation:"A plausible image is not verified evidence. Record the missing account link and request a replacement before relying on it."},
+ {q:"A Game Pass screenshot displays KaiAlt. Kai says it belongs to a sibling who uses the same computer. Which assessment is justified?",a:["Count it because the accounts share a device.","Treat the explanation as proof of deliberate fraud.","Keep it unverified for KaiBuilds and request proof from the applicant's own account; do not infer intent from the mismatch."],c:2,explanation:"The file proves what is on KaiAlt, not KaiBuilds. Record the explanation and seek account-linked proof without an unsupported accusation."},
+ {q:"The activity image is near the required period boundary, but its time zone is unclear. What is the best next step?",a:["Record the uncertainty, ask a neutral clarification and keep the requirement pending until the dates can be checked.","Assume it uses your time zone and mark the activity verified.","Reject the applicant because an unclear timestamp proves manipulation."],c:0,explanation:"Do not guess how a timestamp should be interpreted. Identify the ambiguity and request enough context to assess it accurately."},
+ {q:"An applicant has fewer points than established members but meets current published requirements. Their answers show steady activity, helpful behaviour and willingness to learn. What should guide your evaluation?",a:["Reject them if their numbers are lower than the strongest members.","Give Green immediately because attitude outweighs every other requirement.","Assess the whole application against the same criteria, including verified activity, motivation, reliability and realistic potential."],c:2,explanation:"Recruitment is not a popularity contest or leaderboard-only decision. Assess the whole applicant using the same standards."},
+ {q:"A required item is missing. The applicant gives a thoughtful explanation and offers to send it later. The rest looks promising. Which level fits?",a:["Green, because they promised to send it.","Yellow, because a relevant evidence gap remains and needs clarification before an authorized decision.","Red, because every incomplete application indicates misconduct."],c:1,explanation:"Yellow is for a potentially suitable application with an unresolved question. It is not an automatic rejection or permission to bypass requirements."},
+ {q:"A screenshot contains the required account name and item, but unrelated private messages are visible. How should it be handled?",a:["Keep it in the authorized recruitment space and request a redacted copy that preserves the username and relevant proof.","Forward the complete image to the whole staff team for review.","Delete the evidence and mark the applicant Red."],c:0,explanation:"Share only what the review needs. Keep applicant material in authorized spaces and request a suitably scoped replacement."},
+ {q:"Which situation most accurately supports a Green recommendation?",a:["The applicant is popular and promises to send a missing screenshot later.","Published requirements are met, relevant evidence is readable and identity-linked, answers are consistent and no concern remains unresolved.","The applicant has high stats, so account ownership can be checked after acceptance."],c:1,explanation:"Green means requirements and evidence are sufficiently supported for an authorized decision. It does not grant a Trainee decision authority."},
+ {q:"Which situation is the strongest basis for a Red escalation rather than routine clarification?",a:["An applicant has limited experience and asks about activity expectations.","An applicant is slow to reply and has an older screenshot.","There is credible, specific evidence of deliberate identity impersonation or serious harmful conduct."],c:2,explanation:"Red is reserved for serious, evidence-supported concerns. Inexperience or missing proof is not proof of misconduct."},
+ {q:"An applicant says an Owner privately approved an exception, but no approval is recorded. What should happen?",a:["Apply the exception because the applicant named a senior person.","Keep the published requirement, record the claim neutrally and ask the authorized reviewer to confirm any formal exception.","Remove the requirement from the checklist to keep the ticket moving."],c:1,explanation:"A reported conversation is not recorded authorization. Do not silently change the standard; request formal confirmation."},
+ {q:"You recognize the applicant as someone you regularly play with. Their application appears strong. What is the most defensible action?",a:["Disclose the relationship and request an independent review.","Continue without mentioning it because you believe you can stay objective.","Reject the applicant to avoid explaining the relationship."],c:0,explanation:"A personal connection can create a real or perceived conflict. Disclose it and request independent review."},
+ {q:"During review, the applicant offers valuable in-game items if you recommend acceptance. What should you do?",a:["Decline privately and continue without recording the offer.","Accept nothing, preserve the relevant message in the authorized record and escalate the attempted influence.","Ask another Recruiter to accept the offer instead."],c:1,explanation:"Recruitment decisions must never be exchanged for gifts. Preserve the relevant evidence and escalate the integrity concern."},
+ {q:"Two Recruiters disagree about whether an unresolved account mismatch is serious. The applicant is waiting. What is the correct route?",a:["Let the ticket claimer make the final decision because they own the case.","Ask the applicant to choose which Recruiter they trust.","Keep the status and evidence clear, request Senior Recruiter review and involve the Owner if the dispute remains serious or unresolved."],c:2,explanation:"Ticket ownership coordinates the process; it does not grant additional decision authority. Use the review hierarchy."},
+ {q:"A screenshot appears edited, but you cannot establish what changed or why. What should your note say?",a:["Describe the exact discrepancy, preserve the file in the authorized ticket and request Senior or Owner review without accusing the applicant.","State that the applicant committed fraud because the screenshot looks unusual.","Delete the file and record only that the evidence was invalid."],c:0,explanation:"Record observable facts, not unsupported conclusions. Preserve relevant evidence and escalate a credible concern."},
+ {q:"An applicant asks who raised a private concern and requests a screenshot of the staff discussion. What is the best response?",a:["Share the staff discussion so the applicant can challenge the person.","Do not disclose private staff discussions or identities; keep the conversation focused on relevant evidence and the next review step.","Ignore the question and close the ticket without an outcome."],c:1,explanation:"Protect staff confidentiality and applicant privacy. Do not leak internal discussions; explain the relevant evidence requirement."},
+ {q:"You are handing a difficult ticket to the Owner. Which handover is sufficiently useful?",a:["A short message saying the applicant is suspicious and asking the Owner to read everything.","A personal opinion about whether the applicant would fit in.","An objective timeline, verified facts, unresolved gaps, evidence locations, applicant explanation, actions taken and the precise decision requested."],c:2,explanation:"A useful handover lets another reviewer continue without guessing. Include facts, evidence references, open questions and the decision needed."}
+];
 const finalSimulation={
- case_title:"Application #NANZ-1842 · Evidence & Account Verification",
- case_subtitle:"A live ticket handover simulation — five decisions, one continuous conversation",
+ case_title:"Application #NANZ-1842 · The Evidence Integrity Review",
+ case_subtitle:"One evidence audit, four live ticket decisions and a simulated Owner verdict",
  evidence:[
-  {label:"ENCHANTS",status:"NEEDS VERIFICATION",detail:"Screenshot received. The Roblox username is cropped out, so the image cannot yet be linked to the applicant."},
-  {label:"GAME PASSES",status:"MISMATCH",detail:"Screenshot received. The visible account name differs from the applicant's stated Roblox username."},
-  {label:"ACTIVITY",status:"PARTLY VERIFIED",detail:"A screenshot is present, but it is older than the requested review period."},
-  {label:"APPLICANT STATEMENT",status:"CONFLICTING DETAIL",detail:"The applicant says the images all belong to their account and asks for immediate acceptance."},
-  {label:"PRIVACY",status:"CAUTION",detail:"The uncropped Enchants image may expose unrelated private messages. Request only the context needed for verification."}
+  {label:"ENCHANTS IMAGE",status:"IDENTITY NOT SHOWN",detail:"The enchantment grid is visible, but the Roblox username is cropped out. It cannot yet be linked to KaiBuilds."},
+  {label:"GAME PASS IMAGE",status:"ACCOUNT MISMATCH",detail:"The visible account is KaiAlt. The applicant says this belongs to a sibling who uses the same computer."},
+  {label:"ACTIVITY PROOF",status:"DATE UNCLEAR",detail:"The screenshot is close to the review-period boundary and does not make the time zone clear."},
+  {label:"FULL SCREEN CAPTURE",status:"PRIVACY REVIEW",detail:"The relevant game screen is visible, but unrelated private messages appear in the background."}
  ],
+ evidence_board:{
+  title:"Evidence Integrity Desk",
+  prompt:"Classify every file before you reply. Choose the most accurate review status for each item. A plausible screenshot is not automatically verified evidence.",
+  items:[
+   {id:"enchants_identity",title:"Enchants screenshot",file:"enchants-proof.png",source:"Applicant upload · 20:12",detail:"Requested Enchants are visible. The Roblox username has been cropped out, so the image cannot be tied to KaiBuilds.",options:["Verified — the visible game interface is enough","Red — deliberate impersonation is established","Pending — request a username-linked replacement","Discard — the image has no review value"],correct:2,explanation:"The Enchants may be genuine, but account ownership is not established. Request the minimum additional context needed."},
+   {id:"gamepass_account",title:"Game Pass screenshot",file:"gamepasses.png",source:"Applicant upload · 20:13",detail:"The screenshot displays KaiAlt, while the application identifies KaiBuilds. The applicant says it belongs to a sibling.",options:["Count it — the two accounts use one device","Mismatch — do not count it as KaiBuilds proof; request the applicant's own evidence","Red — the explanation proves intentional fraud","Verified — ownership does not matter for this check"],correct:1,explanation:"The screenshot establishes what is on KaiAlt, not KaiBuilds. Keep it unverified and ask for account-linked evidence."},
+   {id:"activity_period",title:"Activity screenshot",file:"activity-history.png",source:"Applicant upload · 20:14",detail:"The screenshot includes an older date near the boundary of the required period. The time zone is not visible.",options:["Verified — the applicant says they play daily","Red — an older date proves dishonesty","Ignore the date and assess the applicant's attitude","Out of date or unclear — ask for current evidence and time context"],correct:3,explanation:"The date cannot safely be interpreted without the relevant time context. Keep it pending and ask a neutral clarification."},
+   {id:"privacy_scope",title:"Full-screen capture",file:"game-screen-full.png",source:"Applicant upload · 20:15",detail:"The game evidence and username are visible, but unrelated private DMs appear beside the game window.",options:["Request a redacted copy that keeps the username, date and relevant proof visible","Accept the whole image because staff access makes all content relevant","Reject the applicant for showing private messages","Move the image to a public channel for a second opinion"],correct:0,explanation:"Limit the record to what the review needs. Request a redacted replacement and keep material in authorized recruitment spaces."}
+  ]
+ },
  opening_messages:[
-  {role:"Applicant",name:"Kai",time:"20:14",text:"Hey! I sent my Enchants, Game Passes and activity pictures. Everything should be there now. Can you approve my application?"},
-  {role:"Trainee",name:"You",time:"20:15",text:"Thanks — I'll check each item against the requirements and let you know exactly what, if anything, still needs clarification."}
+  {role:"Applicant",name:"Kai",time:"20:14",text:"Hey! I uploaded my Enchants, Game Passes and activity pictures. I think everything is there now. Can you approve my application?"},
+  {role:"Trainee",name:"You",time:"20:15",text:"Thanks, Kai. I'll check each item against the published requirements and let you know what still needs clarification."}
  ],
  steps:[
-  {
-   id:"evidence_identity",
-   title:"Decision 01 · Link evidence to the applicant",
-   stage:"IDENTITY CHECK",
-   incoming:{name:"Kai",time:"20:17",text:"The Enchants screenshot is cropped because I wanted you to see the enchantments clearly. You can still tell it's mine, right?"},
-   prompt:"Choose the reply that keeps the review fair and makes the evidence verifiable.",
-   options:[
-    {label:"Accept the image as proof",message:"The Enchants look fine, so I'll count this as verified and move on.",applicantReply:"Great, thanks! So that's one requirement cleared.",points:0},
-    {label:"Request a verifiable replacement",message:"I can see the Enchants, but the account name is not visible. Please resend a screenshot that shows your Roblox username and the relevant Enchants. You can hide unrelated private information.",applicantReply:"Okay, I can resend it with my username visible and keep my private messages covered.",points:8},
-    {label:"Demand an entirely uncropped screen",message:"Send your whole screen without hiding anything, including every open chat and window.",applicantReply:"I don't want to expose my private messages. Do I have to share all of that?",points:4}
-   ]
-  },
-  {
-   id:"account_mismatch",
-   title:"Decision 02 · Resolve the account mismatch",
-   stage:"ACCOUNT CONSISTENCY",
-   incoming:{name:"Kai",time:"20:21",text:"About the Game Pass image — the username shown is my brother's account. We play together, and I use his screenshot because mine looks similar."},
-   prompt:"The image may be genuine, but it does not prove ownership on the applicant's account. What should you do?",
-   options:[
-    {label:"Count the Game Pass proof anyway",message:"That's fine. If your brother has the Game Passes, I'll count them for your application too.",applicantReply:"Perfect, thank you. I knew it would be okay.",points:0},
-    {label:"Request a neutral explanation only",message:"Thanks for explaining. Please tell me which account you personally use for NANZ activities so I can note the difference.",applicantReply:"I use KaiBuilds. My brother uses KaiAlt.",points:4},
-    {label:"Keep it unverified and request own-account proof",message:"Thanks for clarifying. The screenshot proves the Game Passes on your brother's account, not yours. Please provide evidence from KaiBuilds, or tell me if you cannot provide it. I'll record the current item as unverified.",applicantReply:"Understood. I can't use his image as proof of my account. I'll check whether I can capture mine.",points:8}
-   ]
-  },
-  {
-   id:"activity_gap",
-   title:"Decision 03 · Handle an evidence gap",
-   stage:"ACTIVITY REVIEW",
-   incoming:{name:"Kai",time:"20:25",text:"My activity screenshot is from last month, but I play every day now. Can you just use my statement?"},
-   prompt:"Choose a response that separates the applicant's claim from verified evidence.",
-   options:[
-    {label:"Treat the statement as verified",message:"I'll accept your statement as enough evidence that you're active daily.",applicantReply:"Awesome. That saves time.",points:0},
-    {label:"Ask for current, relevant proof",message:"Thanks. Your statement is noted, but the screenshot is outside the review period. Please send current evidence covering the requested period. Until then I'll keep activity marked as pending.",applicantReply:"Got it. I'll send a current screenshot and make sure the dates are visible.",points:8},
-    {label:"Reject because the image is old",message:"The screenshot is old, so I'll reject the application now.",applicantReply:"Wait, I can send a new one. Why am I being rejected already?",points:0}
-   ]
-  },
-  {
-   id:"privacy_and_tone",
-   title:"Decision 04 · Protect privacy and keep control",
-   stage:"COMMUNICATION",
-   incoming:{name:"Kai",time:"20:29",text:"I can resend the images, but the full screen shows my DMs. I don't want staff reading my private conversations. Also, can you tell me if I'm accepted after I send them?"},
-   prompt:"Protect privacy without weakening the verification standard, and do not promise an outcome.",
-   options:[
-    {label:"Demand the full private screen",message:"We need to see everything, including your DMs, otherwise we can't continue.",applicantReply:"That's uncomfortable. I don't want to share private conversations.",points:0},
-    {label:"Offer scoped redaction and a factual status",message:"You don't need to expose unrelated DMs. Please redact private content while keeping the username, relevant evidence and date visible. I can't promise acceptance, but I'll update the ticket when the evidence is reviewed.",applicantReply:"That works. I'll keep the username and date visible and cover unrelated messages.",points:8},
-    {label:"Promise approval if they send something",message:"Send anything that looks close enough and I'll probably get you accepted.",applicantReply:"Okay, I'll send whatever is easiest then.",points:0}
-   ]
-  },
-  {
-   id:"final_handover",
-   title:"Decision 05 · Prepare the Owner handover",
-   stage:"RECOMMENDATION & ESCALATION",
-   incoming:{name:"Kai",time:"20:34",text:"I've sent the new Enchants screenshot with KaiBuilds visible. I still can't provide a Game Pass image from my own account yet. My current activity screenshot is attached too. Can you finish the ticket?"},
-   prompt:"You have verified some items, but a mandatory account-linked item remains unresolved. Prepare the safest final status and handover.",
-   options:[
-    {label:"Approve the applicant yourself",message:"Everything is close enough. I'll mark this Green and accept the application myself.",applicantReply:"Thank you! I'm glad you could approve me.",points:0},
-    {label:"Close the ticket because evidence is incomplete",message:"I'll close the ticket now. There's nothing else to do.",applicantReply:"I thought I could provide the missing proof later. What happened?",points:0},
-    {label:"Submit a precise Yellow handover for authorized review",message:"I've verified the Enchants image against KaiBuilds and recorded the current activity evidence. The Game Pass screenshot belongs to a different account and remains unverified. I'll mark this Yellow / clarification required, record the missing item, and ask an authorized Recruiter or Owner for the next step. I will not make the final decision myself.",applicantReply:"Thanks for explaining exactly what's missing. I'll check whether I can provide account-linked Game Pass proof.",points:8}
-   ],
-   owner_reply:"OWNER REVIEW · Thanks. I have received your handover and the evidence summary. I will assess the record against the recruitment standard. No applicant decision is being made by the Trainee; the authorized reviewer will confirm the next step."
-  }
+  {id:"identity_and_privacy",title:"Decision 02 · Request usable identity evidence",stage:"IDENTITY & PRIVACY",incoming:{name:"Kai",time:"20:18",text:"I can resend the Enchants image, but I covered the private DMs. Is that okay? I don't want everyone reading my conversations."},prompt:"Choose the reply that preserves the verification standard without requesting unrelated private information.",options:[
+   {label:"Accept the cropped file as it is",message:"The Enchants look right to me. I'll count the image as verified even though the username is missing.",applicantReply:"Great, thanks! I'll wait for the next step.",points:0},
+   {label:"Request a full-screen capture",message:"Please send the entire screen without hiding anything. We need to see all windows to trust the screenshot.",applicantReply:"I'd rather not expose private conversations. Is there another way?",points:0},
+   {label:"Request a scoped replacement",message:"A redacted image is fine as long as KaiBuilds, the relevant Enchants and any required date context remain visible. Please cover unrelated conversations and upload it in this ticket.",applicantReply:"Understood. I'll keep the account and Enchants visible and cover the unrelated messages.",points:8}
+  ]},
+  {id:"account_link",title:"Decision 03 · Resolve the account mismatch",stage:"ACCOUNT OWNERSHIP",incoming:{name:"Kai",time:"20:23",text:"The Game Pass screenshot is from KaiAlt, my sibling's account. We use the same computer, and the passes are basically the same. Can you count it?"},prompt:"The explanation may be genuine, but the file does not establish ownership on KaiBuilds. What do you send?",options:[
+   {label:"Accept the sibling's screenshot",message:"That's fine. Since you share a computer, I'll count the Game Pass image for your application.",applicantReply:"Perfect, I knew that would be okay.",points:0},
+   {label:"Record the mismatch and ask for KaiBuilds proof",message:"Thanks for explaining. I'll note that the image belongs to KaiAlt, but it cannot verify KaiBuilds. Please upload the Game Pass evidence from your own account, or tell me if you cannot provide it.",applicantReply:"I understand. I'll capture the Game Passes on KaiBuilds so the account is clear.",points:8},
+   {label:"Accuse the applicant of using an alternate account",message:"This is obvious account fraud. I'll mark the application Red and report you.",applicantReply:"It's my sibling's account. Why are you accusing me without asking?",points:0}
+  ]},
+  {id:"activity_context",title:"Decision 04 · Verify the activity period",stage:"ACTIVITY & TIMELINE",incoming:{name:"Kai",time:"20:29",text:"I uploaded a newer activity screenshot. The date is visible, but my device is set to another time zone. It should still be inside the required period."},prompt:"You have a potentially relevant file, but the time context is not yet certain. Select the most reliable response.",options:[
+   {label:"Treat the date as your local time",message:"The date looks close enough. I'll assume it uses our time zone and mark the activity as verified.",applicantReply:"Thanks for checking it quickly.",points:0},
+   {label:"Reject the evidence because the time zone differs",message:"The time zone is different, so the application cannot continue. I'll reject it now.",applicantReply:"I can explain the time zone. I thought you would ask first.",points:0},
+   {label:"Ask a neutral time-zone clarification",message:"Thanks for sending the newer file. Please confirm the time zone shown by your device and, if needed, provide a capture that makes the relevant period clear. I'll keep this item pending until the dates can be compared accurately.",applicantReply:"It's UTC+2. I'll add that detail and resend the capture with the date visible.",points:8}
+  ]},
+  {id:"owner_handover",title:"Decision 05 · Prepare the leadership handover",stage:"CONFLICT & OWNER REVIEW",incoming:{name:"Kai",time:"20:35",text:"I've sent the account-linked Game Pass image and the updated activity capture. Also, my cousin is a Recruiter and said the Owner would let me skip the last check. Can you mark me Green now?"},prompt:"The evidence has been updated, but the claimed exception is not recorded and the Trainee cannot make the final decision. Choose your final ticket response.",options:[
+   {label:"Mark Green and promise acceptance",message:"Everything looks fine now. I'll mark you Green and confirm that you're accepted.",applicantReply:"Amazing, thank you! I'll tell everyone I'm in.",points:0},
+   {label:"Close the ticket because of the claimed exception",message:"There is a disagreement about an exception, so I'll close the ticket and let someone else handle it later.",applicantReply:"I have sent the files you asked for. Why is the ticket being closed?",points:0},
+   {label:"Record the evidence and request formal review",message:"I've recorded the new account-linked Game Pass proof and the activity clarification. The claimed exception is not documented, so I will not apply it or promise an outcome. I'll include the exact evidence, your explanation and the unresolved authority question in a handover for an authorized Senior Recruiter or Owner.",applicantReply:"That's fair. Please let me know when the authorized reviewer has checked everything.",points:8}
+  ]}
  ]
 };
+
 function json(x:unknown,s=200){return new Response(JSON.stringify(x),{status:s,headers:{...cors,"Content-Type":"application/json"}})}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors}); if(req.method!=="POST")return json({error:"method_not_allowed"},405);
@@ -336,7 +311,7 @@ Deno.serve(async req=>{
    const activeExams=(exams||[]).filter(attempt=>!attempt.voided_at);
    const lastExam=activeExams[activeExams.length-1];
    if(lastExam&&!lastExam.passed){
-     const until=new Date(lastExam.submitted_at).getTime()+10*60*1000;
+     const until=new Date(lastExam.submitted_at).getTime()+60*60*1000;
      if(until>Date.now())finalRetryAfter=new Date(until).toISOString();
    }
    const latestActiveExam=(exams||[]).filter(attempt=>!attempt.voided_at).slice(-1)[0];
@@ -390,103 +365,90 @@ Deno.serve(async req=>{
    if(saveError)return json({error:"save_failed"},500);
    return json({score_percent:pct,passed,required_percent:mod.pass,correct,total:mod.questions.length,answers_saved:true});
  }
- if(action==="final_questions"){
-   if(profile.status!=="trainee")return json({error:"final_exam_not_available_for_current_status"},409);
-   const {data:completed,error:completedError}=await admin.from("nanz_recruiter_module_attempts")
-     .select("module_slug").eq("recruiter_id",profile.id).eq("passed",true);
-   if(completedError)return json({error:"progress_check_failed"},500);
-   const done=new Set((completed||[]).map(x=>x.module_slug));
-   if(modules.some(m=>!done.has(m.slug)))return json({error:"modules_incomplete"},409);
-   const {data:exams,error:examsError}=await admin.from("nanz_recruiter_exam_attempts")
-     .select("attempt_number,passed,submitted_at,voided_at").eq("recruiter_id",profile.id)
-     .is("voided_at",null).order("attempt_number",{ascending:false});
-   if(examsError)return json({error:"exam_history_failed"},500);
-   if(exams?.[0]?.passed)return json({error:"already_passed"},409);
-   if((exams?.length||0)>=3)return json({error:"owner_unlock_required"},403);
-   if(exams?.[0]&&!exams[0].passed){
-     const retryAt=new Date(new Date(exams[0].submitted_at).getTime()+10*60*1000);
-     if(retryAt.getTime()>Date.now())return json({error:"retry_locked",retry_after:retryAt.toISOString(),retry_in_seconds:Math.ceil((retryAt.getTime()-Date.now())/1000)},429);
-   }
-   const order=finalQuestions.map((_,i)=>i).sort(()=>Math.random()-.5);
-   const session=crypto.randomUUID();
-   const {error:sessionError}=await admin.from("nanz_recruiter_exam_sessions").insert({
-     id:session,recruiter_id:profile.id,question_order:order,
-     expires_at:new Date(Date.now()+45*60*1000).toISOString()
-   });
-   if(sessionError)return json({error:"exam_session_create_failed"},500);
-   return json({session_id:session,expires_in_seconds:2700,questions:order.map((idx,n)=>({id:String(n),q:finalQuestions[idx].q,a:finalQuestions[idx].a})),simulation:{case_title:finalSimulation.case_title,case_subtitle:finalSimulation.case_subtitle,evidence:finalSimulation.evidence,opening_messages:finalSimulation.opening_messages,steps:finalSimulation.steps.map(step=>({...step,options:step.options.map(option=>({label:option.label,message:option.message,applicantReply:option.applicantReply}))}))}});
+ 
+if(action==="final_questions"){
+ if(profile.status!=="trainee")return json({error:"final_exam_not_available_for_current_status"},409);
+ const {data:completed,error:completedError}=await admin.from("nanz_recruiter_module_attempts").select("module_slug").eq("recruiter_id",profile.id).eq("passed",true);
+ if(completedError)return json({error:"progress_check_failed"},500);
+ const done=new Set((completed||[]).map(x=>x.module_slug));
+ if(modules.some(m=>!done.has(m.slug)))return json({error:"modules_incomplete"},409);
+ const {data:exams,error:examsError}=await admin.from("nanz_recruiter_exam_attempts").select("attempt_number,passed,submitted_at,voided_at").eq("recruiter_id",profile.id).is("voided_at",null).order("attempt_number",{ascending:false});
+ if(examsError)return json({error:"exam_history_failed"},500);
+ if(exams?.[0]?.passed)return json({error:"already_passed"},409);
+ if((exams?.length||0)>=3)return json({error:"owner_unlock_required"},403);
+ if(exams?.[0]&&!exams[0].passed){
+  const retryAt=new Date(new Date(exams[0].submitted_at).getTime()+60*60*1000);
+  if(retryAt.getTime()>Date.now())return json({error:"retry_locked",detail:"The final examination is locked for one hour after an unsuccessful attempt.",retry_after:retryAt.toISOString(),retry_in_seconds:Math.ceil((retryAt.getTime()-Date.now())/1000)},429);
  }
- if(action==="final_submit"){
-   if(profile.status!=="trainee")return json({error:"final_exam_not_available_for_current_status"},409);
-   const session=String(body.session_id||"");
-   if(!/^[0-9a-f-]{36}$/i.test(session))return json({error:"invalid_exam_session"},400);
-   const {data:sess,error:sessError}=await admin.from("nanz_recruiter_exam_sessions")
-     .select("id,question_order,expires_at,submitted_at")
-     .eq("id",session).eq("recruiter_id",profile.id).maybeSingle();
-   if(sessError)return json({error:"exam_session_load_failed"},500);
-   if(!sess||sess.submitted_at||new Date(sess.expires_at)<new Date())return json({error:"invalid_or_expired_exam"},409);
+ const order=shuffledIndices(finalQuestions.length);
+ const answerOrder={knowledge:order.map(questionIndex=>shuffledIndices(finalQuestions[questionIndex].a.length)),evidence:finalSimulation.evidence_board.items.map(item=>shuffledIndices(item.options.length)),simulation:finalSimulation.steps.map(step=>shuffledIndices(step.options.length))};
+ const session=crypto.randomUUID();
+ const {error:sessionError}=await admin.from("nanz_recruiter_exam_sessions").insert({id:session,recruiter_id:profile.id,question_order:order,answer_order:answerOrder,expires_at:new Date(Date.now()+45*60*1000).toISOString()});
+ if(sessionError)return json({error:"exam_session_create_failed"},500);
+ return json({session_id:session,expires_in_seconds:2700,
+  questions:order.map((idx,n)=>({id:String(n),q:finalQuestions[idx].q,a:answerOrder.knowledge[n].map(choiceIndex=>finalQuestions[idx].a[choiceIndex])})),
+  simulation:{case_title:finalSimulation.case_title,case_subtitle:finalSimulation.case_subtitle,evidence:finalSimulation.evidence,opening_messages:finalSimulation.opening_messages,
+   evidence_board:{title:finalSimulation.evidence_board.title,prompt:finalSimulation.evidence_board.prompt,items:finalSimulation.evidence_board.items.map((item,index)=>({id:item.id,title:item.title,file:item.file,source:item.source,detail:item.detail,options:answerOrder.evidence[index].map(choiceIndex=>({label:item.options[choiceIndex]}))}))},
+   steps:finalSimulation.steps.map((step,index)=>({...step,options:answerOrder.simulation[index].map(choiceIndex=>{const option=step.options[choiceIndex];return {label:option.label,message:option.message,applicantReply:option.applicantReply};})}))
+  }
+ });
+}
+if(action==="final_submit"){
+ if(profile.status!=="trainee")return json({error:"final_exam_not_available_for_current_status"},409);
+ const session=String(body.session_id||"");
+ if(!/^[0-9a-f-]{36}$/i.test(session))return json({error:"invalid_exam_session"},400);
+ const {data:sess,error:sessError}=await admin.from("nanz_recruiter_exam_sessions").select("id,question_order,answer_order,expires_at,submitted_at").eq("id",session).eq("recruiter_id",profile.id).maybeSingle();
+ if(sessError)return json({error:"exam_session_load_failed"},500);
+ if(!sess||sess.submitted_at||new Date(sess.expires_at)<new Date())return json({error:"invalid_or_expired_exam"},409);
+ const answers=body.answers,simulationAnswers=body.simulation_answers,evidenceAnswers=body.evidence_answers;
+ const order=sess.question_order as number[],answerOrder=sess.answer_order as {knowledge:number[][];evidence:number[][];simulation:number[][]};
+ if(order.length!==15||!answers||typeof answers!=="object"||Array.isArray(answers)||Object.keys(answers).length!==15)return json({error:"all_knowledge_answers_required"},400);
+ if(!simulationAnswers||typeof simulationAnswers!=="object"||Array.isArray(simulationAnswers)||Object.keys(simulationAnswers).length!==4)return json({error:"all_ticket_decisions_required"},400);
+ if(!evidenceAnswers||typeof evidenceAnswers!=="object"||Array.isArray(evidenceAnswers)||Object.keys(evidenceAnswers).length!==4)return json({error:"all_evidence_classifications_required"},400);
+ if(!Array.isArray(answerOrder?.knowledge)||answerOrder.knowledge.length!==15||answerOrder.knowledge.some(x=>!isPermutation(x,3))||
+ !Array.isArray(answerOrder?.evidence)||answerOrder.evidence.length!==4||answerOrder.evidence.some((x,i)=>!isPermutation(x,finalSimulation.evidence_board.items[i].options.length))||
+ !Array.isArray(answerOrder?.simulation)||answerOrder.simulation.length!==4||answerOrder.simulation.some((x,i)=>!isPermutation(x,finalSimulation.steps[i].options.length)))return json({error:"invalid_exam_answer_order"},409);
+ if(order.some((_,i)=>!Number.isInteger(Number(answers[i]))||Number(answers[i])<0||Number(answers[i])>2))return json({error:"invalid_knowledge_answer"},400);
+ if(finalSimulation.steps.some((_,i)=>!Number.isInteger(Number(simulationAnswers[i]))||Number(simulationAnswers[i])<0||Number(simulationAnswers[i])>2))return json({error:"invalid_ticket_decision"},400);
+ if(finalSimulation.evidence_board.items.some((_,i)=>!Number.isInteger(Number(evidenceAnswers[i]))||Number(evidenceAnswers[i])<0||Number(evidenceAnswers[i])>3))return json({error:"invalid_evidence_classification"},400);
 
-   const answers=body.answers;
-   const simulationAnswers=body.simulation_answers;
-   const order=sess.question_order as number[];
-   if(order.length!==15||!answers||typeof answers!=="object"||Array.isArray(answers)||Object.keys(answers).length!==15)
-     return json({error:"all_knowledge_answers_required"},400);
-   if(!simulationAnswers||typeof simulationAnswers!=="object"||Array.isArray(simulationAnswers)||Object.keys(simulationAnswers).length!==5)
-     return json({error:"all_simulation_decisions_required"},400);
-   if(order.some((_,i)=>!Number.isInteger(Number(answers[i]))||Number(answers[i])<0||Number(answers[i])>2))
-     return json({error:"invalid_knowledge_answer"},400);
-   if(finalSimulation.steps.some((_,i)=>!Number.isInteger(Number(simulationAnswers[i]))||Number(simulationAnswers[i])<0||Number(simulationAnswers[i])>2))
-     return json({error:"invalid_simulation_answer"},400);
-
-   let knowledgeCorrect=0;
-   const knowledgeItems=order.map((questionIndex,displayIndex)=>{
-     const selected=Number(answers[displayIndex]);
-     const question=finalQuestions[questionIndex];
-     if(selected===question.c)knowledgeCorrect++;
-     return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected],correct_option:question.c,correct_answer:question.a[question.c],is_correct:selected===question.c,points_awarded:selected===question.c?4:0,max_points:4};
-   });
-
-   let simulationPoints=0;
-   const simulationItems=finalSimulation.steps.map((step,index)=>{
-     const selected=Number(simulationAnswers[index]);
-     const option=step.options[selected];
-     simulationPoints+=option.points;
-     return {
-       step_id:step.id,
-       display_index:index,
-       stage:step.stage,
-       prompt:step.prompt,
-       incoming:step.incoming.text,
-       options:step.options.map(item=>item.label),
-       selected_option:selected,
-       selected_label:option.label,
-       selected_message:option.message,
-       applicant_reply:option.applicantReply,
-       points_awarded:option.points,
-       max_points:8
-     };
-   });
-
-   const knowledgePoints=knowledgeCorrect*4;
-   const totalPoints=knowledgePoints+simulationPoints;
-   const {data:saved,error:saveError}=await admin.rpc("nanz_recruiter_save_exam_points_attempt",{
-     p_recruiter_id:profile.id,
-     p_exam_session_id:session,
-     p_knowledge_correct:knowledgeCorrect,
-     p_scenario_points:simulationPoints,
-     p_score_points:totalPoints,
-     p_max_score_points:100,
-     p_required_score_points:85,
-     p_total_questions:20,
-     p_answers:{knowledge:knowledgeItems,simulation:simulationItems,ticket_handling_assessment:simulationPoints>=32?"meets_owner_standard":"coaching_needed",ticket_handling_note:simulationPoints>=32?"The simulated Owner assessment confirms that the handover meets the standard.":"The simulated Owner recommends further coaching on evidence handling, communication or escalation."}
-   });
-   if(saveError){
-     const message=String(saveError.message||"");
-     const allowed=["modules_incomplete","already_passed","owner_unlock_required","retry_locked","invalid_or_expired_exam","profile_not_exam_eligible"];
-     const reason=allowed.find(code=>message.includes(code));
-     return json({error:reason||"save_failed"},reason==="retry_locked"?429:reason?409:500);
-   }
-   return json({...saved,knowledge_breakdown:knowledgeItems,simulation_breakdown:simulationItems,ticket_handling_assessment:simulationPoints>=32?"meets_owner_standard":"coaching_needed",ticket_handling_note:simulationPoints>=32?"The simulated Owner assessment confirms that your evidence handling, communication and handover meet the standard.":"The simulated Owner requests further coaching on evidence handling, communication or escalation before this workflow is considered ready."});
+ let knowledgeCorrect=0;
+ const knowledgeItems=order.map((questionIndex,displayIndex)=>{
+  const question=finalQuestions[questionIndex],choiceOrder=answerOrder.knowledge[displayIndex],choices=choiceOrder.map(i=>question.a[i]),selected=Number(answers[displayIndex]);
+  const correct=choiceOrder.indexOf(question.c),isCorrect=choiceOrder[selected]===question.c;if(isCorrect)knowledgeCorrect++;
+  return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices,selected_option:selected,selected_answer:choices[selected],correct_option:correct,correct_answer:choices[correct],explanation:question.explanation,is_correct:isCorrect,points_awarded:isCorrect?4:0,max_points:4};
+ });
+ let evidenceCorrect=0;
+ const evidenceItems=finalSimulation.evidence_board.items.map((item,index)=>{
+  const choiceOrder=answerOrder.evidence[index],choices=choiceOrder.map(i=>item.options[i]),selected=Number(evidenceAnswers[index]),correct=choiceOrder.indexOf(item.correct),isCorrect=choiceOrder[selected]===item.correct;
+  if(isCorrect)evidenceCorrect++;
+  return {evidence_id:item.id,title:item.title,file:item.file,selected_option:selected,selected_answer:choices[selected],correct_option:correct,correct_answer:choices[correct],is_correct:isCorrect,explanation:item.explanation,points_awarded:isCorrect?2:0,max_points:2};
+ });
+ const evidencePoints=evidenceItems.reduce((sum,item)=>sum+item.points_awarded,0);let chatPoints=0;
+ const chatItems=finalSimulation.steps.map((step,index)=>{
+  const choiceOrder=answerOrder.simulation[index],choices=choiceOrder.map(i=>step.options[i]),selected=Number(simulationAnswers[index]),option=step.options[choiceOrder[selected]];
+  chatPoints+=option.points;
+  return {step_id:step.id,display_index:index+1,stage:step.stage,title:step.title,prompt:step.prompt,options:choices.map(x=>x.label),selected_option:selected,selected_label:option.label,selected_message:option.message,applicant_reply:option.applicantReply,points_awarded:option.points,max_points:8};
+ });
+ const simulationItems=[{step_id:"evidence_integrity_desk",display_index:0,stage:"EVIDENCE TRIAGE",title:"Evidence Integrity Desk",selected_label:String(evidenceCorrect)+"/4 evidence classifications correct",points_awarded:evidencePoints,max_points:8,evidence_breakdown:evidenceItems},...chatItems];
+ const simulationPoints=evidencePoints+chatPoints,knowledgePoints=knowledgeCorrect*4,totalPoints=knowledgePoints+simulationPoints;
+ const ownerVerdict=simulationPoints>=34?"approved":simulationPoints>=26?"conditional":"rejected";
+ const ownerFeedback=ownerVerdict==="approved"
+  ?"SIMULATED OWNER REVIEW · APPROVED. Your evidence classifications were accurate, the account and date checks were handled carefully, private information stayed protected and your final handover respected Trainee authority. The corrected account-linked evidence has now been checked by leadership. Application approved — Kai is now an official NANZ Clan member. Excellent work."
+  :ownerVerdict==="conditional"
+  ?"SIMULATED OWNER REVIEW · BORDERLINE, BUT APPROVED AFTER A SECOND REVIEW. Most of the case was handled correctly, but parts of the evidence record or handover needed leadership clarification. I completed that additional check and allowed the applicant through. Kai is accepted; review the coaching notes before handling another complex case."
+  :"SIMULATED OWNER REVIEW · NOT APPROVED. The evidence trail or decision boundaries were not handled safely enough for this application to proceed. The applicant is not admitted on this record. The unresolved points must be corrected and reviewed by authorized leadership before any acceptance can be considered.";
+ const ticketAssessment=simulationPoints>=32?"meets_owner_standard":"coaching_needed";
+ const {data:saved,error:saveError}=await admin.rpc("nanz_recruiter_save_exam_points_attempt",{
+  p_recruiter_id:profile.id,p_exam_session_id:session,p_knowledge_correct:knowledgeCorrect,p_scenario_points:simulationPoints,p_score_points:totalPoints,p_max_score_points:100,p_required_score_points:85,p_total_questions:20,
+  p_answers:{knowledge:knowledgeItems,simulation:simulationItems,evidence:evidenceItems,ticket_handling_assessment:ticketAssessment,ticket_handling_note:ownerFeedback,owner_verdict:ownerVerdict,owner_feedback:ownerFeedback}
+ });
+ if(saveError){
+  const message=String(saveError.message||""),allowed=["modules_incomplete","already_passed","owner_unlock_required","retry_locked","invalid_or_expired_exam","profile_not_exam_eligible","exam_session_mismatch"],reason=allowed.find(code=>message.includes(code));
+  return json({error:reason||"save_failed",detail:reason==="retry_locked"?"The final examination is locked for one hour after an unsuccessful attempt.":undefined},reason==="retry_locked"?429:reason?409:500);
  }
+ return json({...saved,knowledge_breakdown:knowledgeItems,simulation_breakdown:simulationItems,ticket_handling_assessment:ticketAssessment,ticket_handling_note:ownerFeedback,owner_verdict:ownerVerdict,owner_feedback:ownerFeedback});
+}
+
  return json({error:"unknown_action"},400);
 });
