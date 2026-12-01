@@ -217,7 +217,7 @@ Deno.serve(async req=>{
    const {error:saveError}=await admin.from("nanz_recruiter_module_attempts").insert({
      recruiter_id:profile.id,module_slug:slug,score_percent:pct,passed,
      correct_count:correct,total_questions:mod.questions.length,
-     answers:{items:mod.questions.map((question,i)=>({question_index:i,question:question.q,choices:question.a,selected_option:selected[String(i)],selected_answer:question.a[selected[String(i)]],correct:selected[String(i)]===question.c}))}
+     answers:{items:mod.questions.map((question,i)=>({question_index:i,question:question.q,choices:question.a,selected_option:selected[String(i)],selected_answer:question.a[selected[String(i)]]}))}
    });
    if(saveError)return json({error:"save_failed"},500);
    return json({score_percent:pct,passed,required_percent:mod.pass,correct,total:mod.questions.length,answers_saved:true});
@@ -269,7 +269,7 @@ Deno.serve(async req=>{
      const question=finalQuestions[questionIndex];
      const isCorrect=selected===question.c;
      if(isCorrect)correct++;
-     return {question_index:questionIndex,display_index:selected===undefined?displayIndex:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected],correct:isCorrect};
+     return {question_index:questionIndex,display_index:selected===undefined?displayIndex:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected]};
    });
    const {data:saved,error:saveError}=await admin.rpc("nanz_recruiter_save_exam_attempt",{
      p_recruiter_id:profile.id,
