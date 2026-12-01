@@ -6,23 +6,16 @@ import NanzVerifyPage from './components/NanzVerifyPage.tsx';
 import LegalPage from './components/LegalPage.tsx';
 import ContactPage from './components/ContactPage.tsx';
 import AdminPage from './components/AdminPage.tsx';
+import RecruiterAcademy from './components/RecruiterAcademy.tsx';
 import CookieConsent from './components/CookieConsent.tsx';
 import './nanz-link-styles.css';
 import './index.css';
 import './signed-vault-styles.css';
 import './legal-styles.css';
 import './cookie-consent.css';
-
-const mount = document.getElementById('root')!;
-const path = window.location.pathname.replace(/\/$/, '') || '/';
-const isVault = path.startsWith('/signed-vault');
-const isNanzVerify = path === '/verify';
-const isAdmin = path === '/admin';
-const legalKind = path === '/privacy' ? 'privacy' : path === '/terms' ? 'terms' : null;
-const isContact = path === '/contact';
-
-createRoot(mount).render(
-  <StrictMode>
-    <>{isVault ? <SignedVaultApp /> : isNanzVerify ? <NanzVerifyPage /> : isAdmin ? <AdminPage /> : legalKind ? <LegalPage kind={legalKind} /> : isContact ? <ContactPage /> : <App />}<CookieConsent /></>
-  </StrictMode>
-);
+import './components/recruiter-academy.css';
+const mount=document.getElementById('root')!;
+const path=window.location.pathname.replace(/\/$/,'')||'/';
+const isVault=path.startsWith('/signed-vault'),isNanzVerify=path==='/verify',isAdmin=path==='/admin',isTraining=path==='/training';
+const legalKind=path==='/privacy'?'privacy':path==='/terms'?'terms':null,isContact=path==='/contact';
+createRoot(mount).render(<StrictMode><>{isVault?<SignedVaultApp/>:isNanzVerify?<NanzVerifyPage/>:isAdmin?<AdminPage/>:isTraining?<RecruiterAcademy/>:legalKind?<LegalPage kind={legalKind}/>:isContact?<ContactPage/>:<App/>}<CookieConsent/></></StrictMode>);
