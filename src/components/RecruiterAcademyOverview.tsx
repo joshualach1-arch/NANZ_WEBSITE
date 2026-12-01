@@ -349,7 +349,7 @@ export function RecruiterAcademyOverview({
                             </div> : <div className="na-admin-exam-breakdown legacy"><span>Legacy percentage exam · {attempt.correct_count ?? '—'}/{attempt.total_questions ?? '—'} correct</span></div>}
                             {attempt.voided_reason && <small className="na-admin-void-reason">Owner reset: {attempt.voided_reason}</small>}
                             <details>
-                              <summary>View answer and ticket decisions</summary>
+                              <summary>View answer and ticket decisions · {(attempt.answers?.knowledge||[]).filter(answer=>answer.is_correct===false).length} wrong answers</summary>
                               {(attempt.answers?.knowledge || []).map((answer) => (
                                 <div className="na-admin-answer-row" key={'k'+answer.display_index}>
                                   <b>Knowledge Q{answer.display_index+1}</b><span>{answer.question}<small className={answer.is_correct===undefined?'':answer.is_correct?'is-correct':'is-incorrect'}>{answer.is_correct===undefined?'Selected: ':'Selected · '+(answer.is_correct?'CORRECT':'INCORRECT')+' · '}{answer.selected_answer}</small>{answer.is_correct===false&&<small className="na-admin-correct-answer">Correct answer: {answer.correct_answer||'Not available in this legacy attempt'}</small>}</span><strong>{answer.points_awarded ?? 0}/{answer.max_points ?? 4} pts</strong>
