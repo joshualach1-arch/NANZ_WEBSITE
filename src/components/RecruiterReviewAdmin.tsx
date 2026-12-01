@@ -129,6 +129,7 @@ export function RecruiterReviewAdmin({
     const knowledgeAnswers = item.exam.answers?.knowledge ?? [];
     const simulationAnswers = item.exam.answers?.simulation ?? [];
     const answerLetter = (value: number) => String.fromCharCode(65 + value);
+    const incorrectKnowledgeCount = knowledgeAnswers.filter((answer) => answer.is_correct === false).length;
     return (
       <article className="sa-academy-review-card" key={item.id}>
         <div className="sa-academy-review-top">
@@ -155,7 +156,7 @@ export function RecruiterReviewAdmin({
         </div>
         {(knowledgeAnswers.length > 0 || simulationAnswers.length > 0) && (
           <details className="sa-academy-answer-details">
-            <summary>View saved answer record ({knowledgeAnswers.length} knowledge · {simulationAnswers.length} ticket decisions)</summary>
+            <summary>View saved answer record ({knowledgeAnswers.length} knowledge · {simulationAnswers.length} ticket decisions · {incorrectKnowledgeCount} wrong answers)</summary>
             {knowledgeAnswers.length > 0 && <div className="sa-academy-answer-record">
               <b className="sa-academy-answer-section">KNOWLEDGE ASSESSMENT</b>
               {knowledgeAnswers.map((answer) => (
