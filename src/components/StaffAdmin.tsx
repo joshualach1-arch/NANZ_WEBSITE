@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Award, Bell, Check, Flag, KeyRound, Save, Swords, Trash2, Trophy } from 'lucide-react';
 import { PlayerConnectionsSection } from '@/components/PlayerConnections';
@@ -13,7 +13,12 @@ const missionTypes = ['daily_points', 'streak', 'total_points', 'rank_improvemen
 export function StaffAdmin() {
   const [passkey, setPasskey] = useState<string>(() => sessionStorage.getItem('nanz_admin_token') ?? '');
   const [verified, setVerified] = useState<boolean>(false);
-  const [accessRole, setAccessRole] = useState<'owner' | 'senior_recruiter'>('owner');
+  const [accessRole, setAccessRole] = useState<'owner' | 'senior_recruiter'>(() => sessionStorage.getItem('nanz_admin_role') === 'senior_recruiter' ? 'senior_recruiter' : 'owner');
+  const applyAccessRole = (role: 'owner' | 'senior_recruiter') => {
+    setAccessRole(role);
+    sessionStorage.setItem('nanz_admin_role', role);
+    window.dispatchEvent(new Event('nanz-admin-role-change'));
+  };
   const [status, setStatus] = useState<StaffAction>({ ok: null, err: null });
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -51,7 +56,7 @@ export function StaffAdmin() {
   };
   useEffect(() => { void loadLists(); }, []);
 
-  const authRequest = async (action:string,payload:Record<string,string>={}) => {
+  const authRequest = useCallback(async (action:string,payload:Record<string,string>={}) => {
     const { data: sessionData } = await supabase.auth.getSession();
     const bearer = sessionData.session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY;
     const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/nanz-admin-auth`,{
@@ -66,7 +71,7 @@ export function StaffAdmin() {
     const data=await res.json().catch(()=>null);
     if(!res.ok||data?.error)throw new Error(String(data?.detail??data?.error??`Request failed (${res.status})`));
     return data;
-  };
+  }, []);
   const signInWithDiscord=async()=>{
     setStatus({ok:null,err:null});
     const {error}=await supabase.auth.signInWithOAuth({
@@ -79,13 +84,13 @@ export function StaffAdmin() {
     const token=sessionStorage.getItem('nanz_admin_token')??'';
     if(!token)return;
     void authRequest('verify',{token}).then(data=>{
-      setPasskey(token);setUsername(data.username);setMustChange(Boolean(data.must_change_credentials));setAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');
+      setPasskey(token);setUsername(data.username);setMustChange(Boolean(data.must_change_credentials));applyAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');
       if(!data.must_change_credentials)setVerified(true);
-    }).catch(()=>{sessionStorage.removeItem('nanz_admin_token');setPasskey('');});
+    }).catch(()=>{sessionStorage.removeItem('nanz_admin_token');sessionStorage.removeItem('nanz_admin_role');setPasskey('');setAccessRole('owner');window.dispatchEvent(new Event('nanz-admin-role-change'));});
   },[]);
   const login=async()=>{
     setAuthBusy(true);setStatus({ok:null,err:null});
-    try{const data=await authRequest('login',{username:username.trim(),password});sessionStorage.setItem('nanz_admin_token',data.token);setPasskey(data.token);setMustChange(Boolean(data.must_change_credentials));setAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');setPassword('');setVerified(!data.must_change_credentials);}
+    try{const data=await authRequest('login',{username:username.trim(),password});sessionStorage.setItem('nanz_admin_token',data.token);setPasskey(data.token);setMustChange(Boolean(data.must_change_credentials));applyAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');setPassword('');setVerified(!data.must_change_credentials);}
     catch(e){setStatus({ok:null,err:e instanceof Error?e.message:'Login failed'});}finally{setAuthBusy(false);}
   };
   const bootstrap=async()=>{
@@ -101,7 +106,7 @@ export function StaffAdmin() {
   };
   const logout=async()=>{
     try{await authRequest('logout',{token:passkey});}catch{}
-    sessionStorage.removeItem('nanz_admin_token');setPasskey('');setVerified(false);setMustChange(false);setAccessRole('owner');setPassword('');setConfirmPassword('');
+    sessionStorage.removeItem('nanz_admin_token');setPasskey('');setVerified(false);setMustChange(false);sessionStorage.removeItem('nanz_admin_role');setAccessRole('owner');window.dispatchEvent(new Event('nanz-admin-role-change'));setPassword('');setConfirmPassword('');
   };
 
   const run = async (label: string, fn: () => PromiseLike<unknown>) => {
