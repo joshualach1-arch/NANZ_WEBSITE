@@ -152,8 +152,84 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const openModule=(id:string)=>{if(retryRemaining(id)>0){setActiveView('modules');window.history.pushState({},'','/training/modules');return;}setModuleId(id);setChapter(0);setAnswers({});setAnswerRevealed(false);setQuizIndex(0);setQuizResult(v=>({...v,[id]:undefined as any}));setActiveView('module-intro');const number=modules.findIndex(m=>m.id===id)+1;window.history.pushState({},'','/training/modules/'+number);window.scrollTo({top:0,behavior:'smooth'})};
  const markRead=()=>{setRead(v=>({...v,[moduleId]:Array.from(new Set([...(v[moduleId]||[]),chapter]))}));if(chapter<lessonList.length-1)setChapter(chapter+1)};
  const submitQuiz=async()=>{setQuizSubmitting(true);setAuthError('');try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'module_submit',module_slug:moduleId,answers}});if(data?.retry_after){setRetryUntil(v=>({...v,[moduleId]:new Date(data.retry_after).getTime()}));}if(error||!data||data.error)throw new Error(data?.error||error?.message||'Your quiz could not be submitted.');const score=Number(data.score_percent);const passed=Boolean(data.passed);setQuizResult(v=>({...v,[moduleId]:{passed,score}}));await loadAcademyAccount();}catch(error:any){setAuthError(error?.message||'Quiz submission failed. Please try again.')}finally{setQuizSubmitting(false)}}; 
- const beginFinalExam=async()=>{if(done!==4||academyAccount?.profile?.status!=='trainee'||academyAccount?.reviews?.[0]?.status==='rejected'||finalRetryRemaining>0)return;setFinalExamStarting(true);setAuthError('');setFinalExamResult(null);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'final_questions'}});if(data?.retry_after)setFinalRetryUntil(new Date(data.retry_after).getTime());if(error||!data||data.error)throw new Error(data?.error||error?.message||'The final examination could not be started.');setFinalExamSession(data);setFinalExamAnswers({});setFinalExamIndex(0);setActiveView('final-exam');window.history.pushState({},'','/training/final-exam');window.scrollTo({top:0,behavior:'smooth'});}catch(error:any){setAuthError(error?.message||'The final examination could not be started.')}finally{setFinalExamStarting(false)}};
- const submitFinalExam=async()=>{if(!finalExamSession||Object.keys(finalExamAnswers).length!==finalExamSession.questions.length)return;setFinalExamSubmitting(true);setAuthError('');try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'final_submit',session_id:finalExamSession.session_id,answers:finalExamAnswers}});if(error||!data||data.error)throw new Error(data?.error||error?.message||'Your final examination could not be submitted.');setFinalExamResult({passed:Boolean(data.passed),score_percent:Number(data.score_percent),attempt_number:Number(data.attempt_number),correct_count:Number(data.correct_count),total_questions:Number(data.total_questions)});setFinalExamSession(null);await loadAcademyAccount();}catch(error:any){setAuthError(error?.message||'Final examination submission failed. Please try again.')}finally{setFinalExamSubmitting(false)}};
+ const beginFinalExam=async()=>{
+  if(done!==4||academyAccount?.profile?.status!=='trainee'||academyAccount?.reviews?.[0]?.status==='rejected'||finalRetryRemaining>0)return;
+  setFinalExamStarting(true);setAuthError('');setFinalExamResult(null);
+  try{
+    const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'final_questions'}});
+    if(data?.retry_after)setFinalRetryUntil(new Date(data.retry_after).getTime());
+    if(error||!data||data.error)throw new Error(data?.error||error?.message||'The final examination could not be started.');
+    setFinalExamSession(data as FinalExamSession);
+    setFinalExamAnswers({});
+    setFinalSimulationAnswers({});
+    setFinalSimulationSent({});
+    setFinalExamIndex(0);
+    setActiveView('final-exam');
+    window.history.pushState({},'','/training/final-exam');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(error:any){setAuthError(error?.message||'The final examination could not be started.')}
+  finally{setFinalExamStarting(false)}
+ };
+ const sendSimulationResponse=()=>{
+  if(!finalExamSession)return;
+  const stepIndex=finalExamIndex-15;
+  if(stepIndex<0||stepIndex>=5||finalSimulationAnswers[stepIndex]===undefined)return;
+  setFinalSimulationSent(current=>({...current,[stepIndex]:true}));
+  if(stepIndex<4)setFinalExamIndex(16+stepIndex);
+ };
+ const submitFinalExam=async()=>{
+  if(!finalExamSession||Object.keys(finalExamAnswers).length!==15||Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length!==5)return;
+  setFinalExamSubmitting(true);setAuthError('');
+  try{
+    const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{
+      body:{
+        action:'final_submit',
+        session_id:finalExamSession.session_id,
+        answers:finalExamAnswers,
+        simulation_answers:finalSimulationAnswers
+      }
+    });
+    if(error||!data||data.error)throw new Error(data?.error||error?.message||'Your final examination could not be submitted.');
+    setFinalExamResult({
+      passed:Boolean(data.passed),
+      score_points:Number(data.score_points),
+      max_score_points:Number(data.max_score_points),
+      required_score_points:Number(data.required_score_points),
+      knowledge_points:Number(data.knowledge_points),
+      simulation_points:Number(data.simulation_points),
+      knowledge_correct:Number(data.knowledge_correct),
+      knowledge_total:Number(data.knowledge_total),
+      attempt_number:Number(data.attempt_number)
+    });
+    setFinalExamSession(null);
+    await loadAcademyAccount();
+  }catch(error:any){setAuthError(error?.message||'Final examination submission failed. Please try again.')}
+  finally{setFinalExamSubmitting(false)}
+ };
+ const simulationStepIndex=finalExamIndex-15;
+ const activeSimulationStep=finalExamSession?.simulation?.steps?.[simulationStepIndex]||null;
+ const simulationTranscript:any[]=[];
+ if(finalExamSession?.simulation){
+   simulationTranscript.push(...finalExamSession.simulation.opening_messages);
+   for(let index=0;index<Math.max(0,simulationStepIndex);index++){
+     const step=finalExamSession.simulation.steps[index];
+     const picked=finalSimulationAnswers[index];
+     simulationTranscript.push({role:'Applicant',name:step.incoming.name,time:step.incoming.time,text:step.incoming.text});
+     if(finalSimulationSent[index]&&picked!==undefined){
+       const option=step.options[picked];
+       simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(18+index*3).padStart(2,'0'),text:option.message});
+       simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(19+index*3).padStart(2,'0'),text:option.applicantReply});
+     }
+   }
+   if(activeSimulationStep)simulationTranscript.push({role:'Applicant',name:activeSimulationStep.incoming.name,time:activeSimulationStep.incoming.time,text:activeSimulationStep.incoming.text});
+   if(simulationStepIndex===4&&finalSimulationSent[4]&&activeSimulationStep?.owner_reply){
+     simulationTranscript.push({role:'Owner',name:'NANZ Owner',time:'20:52',text:activeSimulationStep.owner_reply});
+   }
+ }
+ const finalKnowledgeComplete=Object.keys(finalExamAnswers).length===15;
+ const finalSimulationComplete=Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length===5;
+ const finalExamProgress=Object.keys(finalExamAnswers).length+Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length;
+
 
  return <main className="nanz-academy">
   <header className="na-header"><a href="/" className="na-brand"><img src="/image.png" alt="NANZ"/><span>NANZ <b>ACADEMY</b></span></a><a href="/" className="na-back">Back to NANZ <ArrowRight size={15}/></a></header>
