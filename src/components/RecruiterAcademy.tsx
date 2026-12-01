@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ArrowDown, ArrowRight, Award, BookOpen, CheckCircle2, Clock3, GraduationCap, ShieldCheck, Target, Users, ClipboardCheck, LogIn, LogOut, LoaderCircle, LockKeyhole } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, BookOpen, CheckCircle2, Clock3, GraduationCap, ShieldCheck, Target, Users, ClipboardCheck, LogIn, LogOut, LoaderCircle, LockKeyhole, FileSearch, Fingerprint, ShieldAlert, MessageSquare } from 'lucide-react';
 import './recruiter-academy.css';
 import './recruiter-module-experience.css';
 
@@ -97,48 +97,35 @@ export default function RecruiterAcademy(){
  const [answerRevealed,setAnswerRevealed]=useState(false);
  const [quizIndex,setQuizIndex]=useState(0);
  const [quizResult,setQuizResult]=useState<Record<string,{passed:boolean;score:number}>>({});
- type FinalExamSession = {
+type FinalExamSession = {
   session_id:string;
   questions:{id:string;q:string;a:string[]}[];
   simulation:{
     case_title:string;
     case_subtitle:string;
     evidence:{label:string;status:string;detail:string}[];
+    evidence_board:{title:string;prompt:string;items:{id:string;title:string;file:string;source:string;detail:string;options:{label:string}[]}[]};
     opening_messages:{role:string;name:string;time:string;text:string}[];
-    steps:{
-      id:string;
-      title:string;
-      stage:string;
-      incoming:{name:string;time:string;text:string};
-      prompt:string;
-      options:{label:string;message:string;applicantReply:string}[];
-      owner_reply?:string;
-    }[];
+    steps:{id:string;title:string;stage:string;incoming:{name:string;time:string;text:string};prompt:string;options:{label:string;message:string;applicantReply:string}[]}[];
   };
 };
 const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(null);
  const [finalExamAnswers,setFinalExamAnswers]=useState<Record<number,number>>({});
  const [finalSimulationAnswers,setFinalSimulationAnswers]=useState<Record<number,number>>({});
+ const [finalEvidenceAnswers,setFinalEvidenceAnswers]=useState<Record<number,number>>({});
  const [finalSimulationSent,setFinalSimulationSent]=useState<Record<number,boolean>>({});
  const [finalExamIndex,setFinalExamIndex]=useState(0);
  const [finalExamSubmitting,setFinalExamSubmitting]=useState(false);
  const [finalExamStarting,setFinalExamStarting]=useState(false);
  const [finalExamExpiresAt,setFinalExamExpiresAt]=useState(0);
  const [finalExamResult,setFinalExamResult]=useState<{
-  passed:boolean;
-  score_points:number;
-  max_score_points:number;
-  required_score_points:number;
-  knowledge_points:number;
-  simulation_points:number;
-  knowledge_correct:number;
-  knowledge_total:number;
-  attempt_number:number;
-  ticket_handling_assessment:'meets_owner_standard'|'coaching_needed';
-  ticket_handling_note:string;
-  knowledge_breakdown:{question_index:number;display_index:number;question?:string;choices?:string[];selected_answer?:string;selected_option:number;correct_option?:number;correct_answer?:string;is_correct?:boolean;points_awarded?:number;max_points?:number}[];
-  simulation_breakdown:{step_id:string;display_index:number;stage?:string;prompt?:string;selected_label?:string;selected_message?:string;applicant_reply?:string;points_awarded?:number;max_points?:number}[];
-}|null>(null);
+  passed:boolean;score_points:number;max_score_points:number;required_score_points:number;knowledge_points:number;simulation_points:number;
+  knowledge_correct:number;knowledge_total:number;attempt_number:number;
+  ticket_handling_assessment:'meets_owner_standard'|'coaching_needed';ticket_handling_note:string;
+  owner_verdict:'approved'|'conditional'|'rejected';owner_feedback:string;
+  knowledge_breakdown:{question_index:number;display_index:number;question?:string;choices?:string[];selected_answer?:string;selected_option:number;correct_option?:number;correct_answer?:string;explanation?:string;is_correct?:boolean;points_awarded?:number;max_points?:number}[];
+  simulation_breakdown:{step_id:string;display_index:number;stage?:string;title?:string;prompt?:string;selected_label?:string;selected_message?:string;applicant_reply?:string;points_awarded?:number;max_points?:number;evidence_breakdown?:{evidence_id:string;title:string;file:string;selected_answer:string;correct_answer:string;is_correct:boolean;explanation:string;points_awarded:number;max_points:number}[]}[];
+ }|null>(null);
  const [finalRetryUntil,setFinalRetryUntil]=useState(0);
  const [retryUntil,setRetryUntil]=useState<Record<string,number>>({});
  const [clockNow,setClockNow]=useState(Date.now());
@@ -149,7 +136,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const formatExamTime=(seconds:number)=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
  const formatRetry=(ms:number)=>{const total=Math.ceil(ms/1000);return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0')};
  useEffect(()=>{let mounted=true;supabase.auth.getSession().then(({data,error})=>{if(!mounted)return;if(error)setAuthError(error.message);setSession(data.session);setAuthLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,nextSession)=>{setSession(nextSession);setAuthLoading(false);setAuthError('')});return()=>{mounted=false;listener.subscription.unsubscribe()}},[]);
- const loadAcademyAccount=async()=>{if(!session)return;setAcademyLoading(true);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'bootstrap'}});if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Your Academy profile could not be loaded.');setAcademyAccount(data);setRetryUntil(Object.fromEntries(Object.entries(data.retry_after||{}).map(([key,value])=>[key,new Date(value as string).getTime()])));setFinalRetryUntil(data.final_retry_after?new Date(data.final_retry_after).getTime():0);const activeExams=(data.exams||[]).filter((attempt:any)=>!attempt.voided_at);const latestExam=activeExams[activeExams.length-1];if(latestExam){const knowledgeBreakdown=data.latest_exam_breakdown?.knowledge||latestExam.answers?.knowledge||[];const simulationBreakdown=data.latest_exam_breakdown?.simulation||latestExam.answers?.simulation||[];const simulationPoints=Number(latestExam.simulation_points??0);setFinalExamResult({passed:Boolean(latestExam.passed),score_points:Number(latestExam.score_points??0),max_score_points:Number(latestExam.max_score_points??100),required_score_points:Number(latestExam.required_score_points??85),knowledge_points:Number(latestExam.knowledge_points??0),simulation_points:simulationPoints,knowledge_correct:Number(latestExam.correct_count??0),knowledge_total:15,attempt_number:Number(latestExam.attempt_number),ticket_handling_assessment:(data.latest_exam_breakdown?.ticket_handling_assessment||latestExam.answers?.ticket_handling_assessment)==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',ticket_handling_note:String(data.latest_exam_breakdown?.ticket_handling_note||latestExam.answers?.ticket_handling_note||''),knowledge_breakdown:knowledgeBreakdown,simulation_breakdown:simulationBreakdown});}else{setFinalExamResult(null);}setAuthError('')}catch(error:any){setAuthError(error?.message||'Your Academy profile could not be loaded. Please contact a Senior Recruiter.')}finally{setAcademyLoading(false)}};
+ const loadAcademyAccount=async()=>{if(!session)return;setAcademyLoading(true);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'bootstrap'}});if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Your Academy profile could not be loaded.');setAcademyAccount(data);setRetryUntil(Object.fromEntries(Object.entries(data.retry_after||{}).map(([key,value])=>[key,new Date(value as string).getTime()])));setFinalRetryUntil(data.final_retry_after?new Date(data.final_retry_after).getTime():0);const activeExams=(data.exams||[]).filter((attempt:any)=>!attempt.voided_at);const latestExam=activeExams[activeExams.length-1];if(latestExam){const knowledgeBreakdown=data.latest_exam_breakdown?.knowledge||latestExam.answers?.knowledge||[];const simulationBreakdown=data.latest_exam_breakdown?.simulation||latestExam.answers?.simulation||[];const simulationPoints=Number(latestExam.simulation_points??0);setFinalExamResult({passed:Boolean(latestExam.passed),score_points:Number(latestExam.score_points??0),max_score_points:Number(latestExam.max_score_points??100),required_score_points:Number(latestExam.required_score_points??85),knowledge_points:Number(latestExam.knowledge_points??0),simulation_points:simulationPoints,knowledge_correct:Number(latestExam.correct_count??0),knowledge_total:15,attempt_number:Number(latestExam.attempt_number),ticket_handling_assessment:(data.latest_exam_breakdown?.ticket_handling_assessment||latestExam.answers?.ticket_handling_assessment)==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',ticket_handling_note:String(data.latest_exam_breakdown?.ticket_handling_note||latestExam.answers?.ticket_handling_note||''),owner_verdict:(data.latest_exam_breakdown?.owner_verdict||latestExam.answers?.owner_verdict)==='approved'?'approved':(data.latest_exam_breakdown?.owner_verdict||latestExam.answers?.owner_verdict)==='conditional'?'conditional':'rejected',owner_feedback:String(data.latest_exam_breakdown?.owner_feedback||latestExam.answers?.owner_feedback||data.latest_exam_breakdown?.ticket_handling_note||latestExam.answers?.ticket_handling_note||''),knowledge_breakdown:knowledgeBreakdown,simulation_breakdown:simulationBreakdown});}else{setFinalExamResult(null);}setAuthError('')}catch(error:any){setAuthError(error?.message||'Your Academy profile could not be loaded. Please contact a Senior Recruiter.')}finally{setAcademyLoading(false)}};
  useEffect(()=>{if(session){void loadAcademyAccount()}else{setAcademyAccount(null);setQuizResult({});setRead({});setRetryUntil({});setFinalRetryUntil(0);setFinalExamSession(null);setFinalExamResult(null);setAuthError('')}},[session?.user?.id]);
  const signInWithDiscord=async()=>{setAuthError('');const {error}=await supabase.auth.signInWithOAuth({provider:'discord',options:{redirectTo:window.location.origin+'/training'}});if(error)setAuthError(error.message)};
  const signOut=async()=>{await supabase.auth.signOut();setAcademyAccount(null);setActiveView('home')};
@@ -171,25 +158,74 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const markRead=()=>{setRead(v=>({...v,[moduleId]:Array.from(new Set([...(v[moduleId]||[]),chapter]))}));if(chapter<lessonList.length-1)setChapter(chapter+1)};
  const submitQuiz=async()=>{setQuizSubmitting(true);setAuthError('');try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'module_submit',module_slug:moduleId,answers}});if(data?.retry_after){setRetryUntil(v=>({...v,[moduleId]:new Date(data.retry_after).getTime()}));}if(error||!data||data.error)throw new Error(data?.error||error?.message||'Your quiz could not be submitted.');const score=Number(data.score_percent);const passed=Boolean(data.passed);setQuizResult(v=>({...v,[moduleId]:{passed,score}}));await loadAcademyAccount();}catch(error:any){setAuthError(error?.message||'Quiz submission failed. Please try again.')}finally{setQuizSubmitting(false)}}; 
  const beginFinalExam=async()=>{
-  if(done!==4||academyAccount?.profile?.status!=='trainee'||academyAccount?.reviews?.[0]?.status==='rejected'||finalRetryRemaining>0)return;
-  setFinalExamStarting(true);setAuthError('');setFinalExamResult(null);
-  try{
-    const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'final_questions'}});
-    if(data?.retry_after)setFinalRetryUntil(new Date(data.retry_after).getTime());
-    if(error||!data||data.error)throw new Error(data?.error||error?.message||'The final examination could not be started.');
-    setFinalExamSession(data as FinalExamSession);
-    setFinalExamExpiresAt(Date.now()+(Number(data.expires_in_seconds)||2700)*1000);
-    setFinalExamAnswers({});
-    setFinalSimulationAnswers({});
-    setFinalSimulationSent({});
-    setFinalExamIndex(0);
-    setActiveView('final-exam');
-    window.history.pushState({},'','/training/final-exam');
-    window.scrollTo({top:0,behavior:'smooth'});
-  }catch(error:any){setAuthError(error?.message||'The final examination could not be started.')}
-  finally{setFinalExamStarting(false)}
- };
- const chooseSimulationOption=(stepIndex:number,optionIndex:number)=>{
+ if(done!==4||academyAccount?.profile?.status!=='trainee'||academyAccount?.reviews?.[0]?.status==='rejected'||finalRetryRemaining>0)return;
+ setFinalExamStarting(true);setAuthError('');setFinalExamResult(null);
+ try{
+  const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'final_questions'}});
+  if(data?.retry_after)setFinalRetryUntil(new Date(data.retry_after).getTime());
+  if(data?.error==='retry_locked')throw new Error('The Final Recruiter Examination is locked for one hour after an unsuccessful attempt.');
+  if(data?.error==='owner_unlock_required')throw new Error('Three attempts have been used. Ask an Owner or Senior Recruiter to unlock another attempt.');
+  if(error||!data||data.error)throw new Error(data?.detail||data?.error||error?.message||'The final examination could not be started.');
+  setFinalExamSession(data as FinalExamSession);setFinalExamExpiresAt(Date.now()+(Number(data.expires_in_seconds)||2700)*1000);
+  setFinalExamAnswers({});setFinalSimulationAnswers({});setFinalEvidenceAnswers({});setFinalSimulationSent({});
+  setFinalExamIndex(0);setActiveView('final-exam');window.history.pushState({},'','/training/final-exam');window.scrollTo({top:0,behavior:'smooth'});
+ }catch(error:any){setAuthError(error?.message||'The final examination could not be started.')}
+ finally{setFinalExamStarting(false)}
+};
+const chooseSimulationOption=(stepIndex:number,optionIndex:number)=>{
+ setFinalSimulationAnswers(current=>{const next={...current,[stepIndex]:optionIndex};for(let i=stepIndex+1;i<4;i++)delete next[i];return next;});
+ setFinalSimulationSent(current=>{const next={...current};for(let i=stepIndex+1;i<5;i++)delete next[i];return next;});
+};
+const chooseEvidenceOption=(itemIndex:number,optionIndex:number)=>{
+ setFinalEvidenceAnswers(current=>({...current,[itemIndex]:optionIndex}));
+ setFinalSimulationSent({});setFinalSimulationAnswers({});
+};
+const sendSimulationResponse=()=>{
+ if(!finalExamSession)return;
+ const stageIndex=finalExamIndex-15;
+ if(stageIndex===0){
+  if(Object.keys(finalEvidenceAnswers).length!==finalExamSession.simulation.evidence_board.items.length)return;
+  setFinalSimulationSent(current=>({...current,[0]:true}));setFinalExamIndex(16);return;
+ }
+ const stepIndex=stageIndex-1;
+ if(stepIndex<0||stepIndex>=4||finalSimulationAnswers[stepIndex]===undefined)return;
+ setFinalSimulationSent(current=>({...current,[stageIndex]:true}));
+ if(stageIndex<4)setFinalExamIndex(15+stageIndex+1);
+};
+const submitFinalExam=async()=>{
+ if(!finalExamSession||Object.keys(finalExamAnswers).length!==15||Object.keys(finalSimulationAnswers).length!==4||Object.keys(finalEvidenceAnswers).length!==4||Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length!==5)return;
+ setFinalExamSubmitting(true);setAuthError('');
+ try{
+  const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'final_submit',session_id:finalExamSession.session_id,answers:finalExamAnswers,simulation_answers:finalSimulationAnswers,evidence_answers:finalEvidenceAnswers}});
+  if(error||!data||data.error)throw new Error(data?.detail||data?.error||error?.message||'Your final examination could not be submitted.');
+  setFinalExamResult({
+   passed:Boolean(data.passed),score_points:Number(data.score_points),max_score_points:Number(data.max_score_points),required_score_points:Number(data.required_score_points),
+   knowledge_points:Number(data.knowledge_points),simulation_points:Number(data.simulation_points),knowledge_correct:Number(data.knowledge_correct),knowledge_total:Number(data.knowledge_total),attempt_number:Number(data.attempt_number),
+   ticket_handling_assessment:data.ticket_handling_assessment==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',
+   ticket_handling_note:String(data.ticket_handling_note||''),owner_verdict:data.owner_verdict==='approved'?'approved':data.owner_verdict==='conditional'?'conditional':'rejected',
+   owner_feedback:String(data.owner_feedback||data.ticket_handling_note||''),knowledge_breakdown:data.knowledge_breakdown||[],simulation_breakdown:data.simulation_breakdown||[]
+  });
+  setFinalExamSession(null);setFinalExamExpiresAt(0);await loadAcademyAccount();
+ }catch(error:any){setAuthError(error?.message||'Final examination submission failed. Please try again.')}
+ finally{setFinalExamSubmitting(false)}
+};
+const simulationStepIndex=finalExamIndex-15;
+const activeSimulationStep=simulationStepIndex>0?finalExamSession?.simulation?.steps?.[simulationStepIndex-1]||null:null;
+const simulationTranscript:any[]=[];
+if(finalExamSession?.simulation){
+ simulationTranscript.push(...finalExamSession.simulation.opening_messages);
+ for(let index=0;index<Math.max(0,simulationStepIndex-1);index++){
+  const step=finalExamSession.simulation.steps[index],picked=finalSimulationAnswers[index];if(!step)continue;
+  simulationTranscript.push({role:'Applicant',name:step.incoming.name,time:step.incoming.time,text:step.incoming.text});
+  if(finalSimulationSent[index+1]&&picked!==undefined){const option=step.options[picked];simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(18+index*3).padStart(2,'0'),text:option.message});simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(19+index*3).padStart(2,'0'),text:option.applicantReply});}
+ }
+ if(activeSimulationStep)simulationTranscript.push({role:'Applicant',name:activeSimulationStep.incoming.name,time:activeSimulationStep.incoming.time,text:activeSimulationStep.incoming.text});
+ if(activeSimulationStep&&finalSimulationSent[simulationStepIndex]&&finalSimulationAnswers[simulationStepIndex-1]!==undefined){
+  const option=activeSimulationStep.options[finalSimulationAnswers[simulationStepIndex-1]];
+  simulationTranscript.push({role:'Trainee',name:'You',time:'20:'+String(31+simulationStepIndex*3).padStart(2,'0'),text:option.message});simulationTranscript.push({role:'Applicant',name:'Kai',time:'20:'+String(32+simulationStepIndex*3).padStart(2,'0'),text:option.applicantReply});
+ }
+}
+const chooseSimulationOption=(stepIndex:number,optionIndex:number)=>{
   setFinalSimulationAnswers(current=>{
     const next={...current,[stepIndex]:optionIndex};
     for(let i=stepIndex+1;i<5;i++)delete next[i];
@@ -268,11 +304,11 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
    }
  }
  const finalKnowledgeComplete=Object.keys(finalExamAnswers).length===15;
- const finalSimulationComplete=Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length===5;
- const finalExamProgress=Object.keys(finalExamAnswers).length+Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length;
+const finalEvidenceComplete=Object.keys(finalEvidenceAnswers).length===4;
+const finalSimulationComplete=Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length===5;
+const finalExamProgress=Object.keys(finalExamAnswers).length+Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length;
 
-
- return <main className="nanz-academy">
+  return <main className="nanz-academy">
   <header className="na-header"><a href="/" className="na-brand"><img src="/image.png" alt="NANZ"/><span>NANZ <b>ACADEMY</b></span></a><a href="/" className="na-back">Back to NANZ <ArrowRight size={15}/></a></header>
   {activeView==='home'&&<section className="na-hero na-hero-premium"><div className="na-hero-copy"><div className="na-kicker"><ShieldCheck size={14}/> OFFICIAL NANZ RECRUITMENT</div><h1>Learn to lead.<br/><span>Recruit with confidence.</span></h1><p>Build the judgement, standards and confidence to represent NANZ. Your path to the recruitment team starts here.</p><div className="na-hero-meta"><span><ShieldCheck size={15}/> Official staff academy</span><span><Target size={15}/> 4 training modules</span><span><GraduationCap size={15}/> 85 / 100 final exam points</span></div></div><aside className="na-hero-console"><div className="na-console-top"><span>YOUR ACADEMY STATUS</span><span className="na-console-live"><i/> {session?'ACTIVE':'SECURE ACCESS'}</span></div><div className="na-console-user">{session&&session.user?.user_metadata?.avatar_url?<img className="na-account-avatar" src={session.user.user_metadata.avatar_url} alt="Discord avatar"/>:<div className="na-console-avatar">{session?<span>{initials(academyAccount?.profile?.discord_username||session.user?.user_metadata?.full_name||session.user?.user_metadata?.name||"NANZ")}</span>:<GraduationCap/>}</div>}<div><b>{academyAccount?.profile?.discord_username||session?.user?.user_metadata?.global_name||session?.user?.user_metadata?.full_name||session?.user?.user_metadata?.name||"NANZ Recruiter Academy"}</b><small>{session?"Discord account":"Your path to certification"}</small></div>{session&&<span className="na-status-pill"><i/>{academyAccount?.profile?.status?.replace(/_/g," ").toUpperCase()||"LOADING"}</span>}</div><div className="na-console-progress"><div className="na-console-ring" style={{'--progress':(done*25)+'%'} as any}><b>{done*25}<small>%</small></b></div><div><strong>{done===0?'Your journey starts here':done===4?'Learning path completed':'Your training journey'}</strong><small>{done} of 4 modules completed</small><div className="na-console-bar"><i style={{width:(done*25)+'%'}}/></div></div></div><div className="na-console-bottom"><span><BookOpen size={14}/> {done}/4 MODULES</span><span><GraduationCap size={14}/> {academyAccount?.profile?.status==='exam_passed'?'AWAITING REVIEW':academyAccount?.profile?.status==='promotion_pending'?'DISCORD SYNC PENDING':academyAccount?.profile?.status==='recruiter'?'RECRUITER CERTIFIED':done===4?'FINAL EXAM READY':'FINAL EXAM LOCKED'}</span>{session&&<button type="button" className="na-console-signout" onClick={signOut}><LogOut size={14}/> Sign out</button>}</div></aside></section>}
   {authLoading?<section className="na-auth-panel glass-card"><LoaderCircle className="na-spin"/><h2>Restoring your secure session</h2><p>Checking your connected Discord account…</p></section>:!session?<section className="na-auth-panel glass-card"><div className="na-auth-icon"><ShieldCheck/></div><div className="na-kicker">SECURE RECRUITER ACCESS</div><h2>Continue with Discord</h2><p>Sign in with the Discord account connected to your NANZ Recruiter Trainee profile. Your identity and Academy access are verified through the existing NANZ recruitment system.</p><button className="na-featured-button" onClick={signInWithDiscord}><LogIn size={17}/> Continue with Discord <ArrowRight size={17}/></button>{authError&&<p className="na-auth-error">{authError}</p>}</section>:<>{authError&&<p className="na-auth-error na-account-error">{authError}</p>}{academyLoading&&!academyAccount?<section className="na-auth-panel glass-card"><LoaderCircle className="na-spin"/><h2>Loading your Academy profile</h2><p>Connecting your Discord identity to your NANZ training record…</p></section>:academyAccount?<>  {activeView==='home'&&<>
@@ -386,62 +422,77 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
   {activeView==='lesson'&&!guidedModule&&<section className="na-learning-room"><div className="na-room-top"><button className="na-back-link" onClick={()=>setTrainingView('modules')}>‹ Back to Your Learning Path</button><span>MODULE {currentModule.number} / 04</span></div><div className="na-room-heading"><div><div className="na-kicker"><BookOpen size={14}/> NANZ RECRUITER ACADEMY · LEARNING MODULE</div><h2>{currentModule.title}</h2><p>{currentModule.description}</p></div></div><div className="na-room-progress"><div><span>YOUR MODULE PROGRESS</span><b>{readList.length}/{lessonList.length} CHAPTERS</b></div><div className="na-room-progress-track"><i style={{width:(readList.length/lessonList.length*100)+'%'}}/></div></div><div className="na-room-layout"><aside className="na-chapter-nav"><div className="na-chapter-nav-title">MODULE CONTENT <small>{lessonList.length} CHAPTERS</small></div>{lessonList.map((l:any,i:number)=><button key={l.title} className={(chapter===i?'active ':'')+(readList.includes(i)?'read':'')} onClick={()=>setChapter(i)}><span className="na-chapter-number">{readList.includes(i)?<CheckCircle2 size={15}/>:String(i+1).padStart(2,'0')}</span><span><b>{l.title}</b><small>{l.time} READ</small></span><ArrowRight size={14}/></button>)}</aside><article className="na-lesson-card"><div className="na-lesson-meta"><span>CHAPTER {String(chapter+1).padStart(2,'0')}</span><span>{lessonList[chapter]?.time} READ</span></div><h3>{lessonList[chapter]?.title}</h3><p className="na-lesson-intro">{lessonList[chapter]?.body}</p><div className="na-lesson-points">{lessonList[chapter]?.points.map((point:string,index:number)=><div key={index}><span><CheckCircle2 size={15}/></span>{point}</div>)}</div><div className="na-lesson-tip"><Target/><div><b>RECRUITER TAKEAWAY</b><p>{lessonList[chapter]?.tip}</p></div></div><div className="na-lesson-footer"><button className="na-secondary" disabled={chapter===0} onClick={()=>setChapter(v=>Math.max(0,v-1))}>Previous chapter</button><button className="na-featured-button na-lesson-next" onClick={markRead}>{readList.includes(chapter)?'Continue learning':chapter===lessonList.length-1?'Complete chapter':'Mark chapter complete'} <ArrowRight size={16}/></button></div></article></div><div className={'na-knowledge-gate '+(allRead?'unlocked':'')}><div className="na-knowledge-icon">{allRead?<CheckCircle2/>:<BookOpen/>}</div><div><b>{allRead?'Ready for your knowledge check':'Knowledge check locked'}</b><p>{allRead?'You have completed all chapters. Test your understanding to pass this module.':'Read and complete every chapter before unlocking the module knowledge check.'}</p></div><button disabled={!allRead} onClick={()=>{setAnswers({});setQuizIndex(0);setActiveView('quiz');window.history.pushState({},'','/training/modules/'+(modules.findIndex(m=>m.id===moduleId)+1)+'/quiz');window.scrollTo({top:0,behavior:'smooth'})}}>{allRead?'Start knowledge check':'Complete chapters first'}</button></div></section>}
 
   {activeView==='quiz'&&<section className="na-learning-room"><div className="na-room-top"><button className="na-back-link" onClick={()=>{setActiveView('module-intro');window.history.pushState({},'','/training/modules/'+(modules.findIndex(m=>m.id===moduleId)+1))}}>‹ Back to module overview</button><span>MODULE {currentModule.number} · KNOWLEDGE CHECK</span></div><div className="na-room-heading"><div><div className="na-kicker">MODULE ASSESSMENT</div><h2>{currentModule.title}</h2><p>Answer every question. You need at least {currentModule.pass}% to pass.</p></div></div><section className="na-quiz na-quiz-flow glass-card">{(()=>{const questions=quizByModule[moduleId]||[];const q=questions[quizIndex];const scenario=q?.[3]||[];const last=quizIndex===questions.length-1;return <><div className="na-quiz-progress-head"><span>QUESTION {String(quizIndex+1).padStart(2,'0')} OF {String(questions.length).padStart(2,'0')}</span><b>{Math.round(((quizIndex+(answers[quizIndex]!==undefined?1:0))/questions.length)*100)}%</b></div><div className="na-quiz-progress-track"><i style={{width:(((quizIndex+(answers[quizIndex]!==undefined?1:0))/questions.length)*100)+'%'}}/></div>{scenario.length>0&&<div className="na-discord-scenario"><div className="na-discord-titlebar"><span className="na-discord-lights"><i/><i/><i/></span><b><span>#</span> recruitment-ticket-1842</b><small>APPLICATION REVIEW · PRIVATE TICKET</small></div><div className="na-discord-messages">{scenario.map((message:any,index:number)=><div className={'na-discord-message '+(message.role==='Trainee'?'is-trainee':'')} key={index}><div className={'na-discord-avatar '+(message.role==='Trainee'?'is-staff':'')}>{message.name.slice(0,1).toUpperCase()}</div><div className="na-discord-message-body"><div><b>{message.name}</b><span>{message.role}</span><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div><div className="na-discord-composer"><span>Message #recruitment-ticket-1842…</span><span>↗</span></div></div>}<div className="na-question na-question-current"><div className="na-question-kicker">YOUR DECISION</div><b>{q?.[0]}</b><p className="na-question-hint">Choose the response that best follows NANZ recruitment standards.</p>{q?.[1].map((choice:string,j:number)=><label key={j} className={answers[quizIndex]===j?'selected':''}><input type="radio" name={'q'+quizIndex} checked={answers[quizIndex]===j} onChange={()=>setAnswers(v=>({...v,[quizIndex]:j}))}/><span className="na-answer-letter">{String.fromCharCode(65+j)}</span><span>{choice}</span></label>)}</div><div className="na-quiz-flow-footer"><button className="na-secondary" disabled={quizIndex===0} onClick={()=>setQuizIndex(v=>Math.max(0,v-1))}>Previous</button>{last?<button className="na-primary" disabled={quizSubmitting||Object.keys(answers).length!==questions.length} onClick={submitQuiz}>{quizSubmitting?'Submitting…':'Submit module quiz'}</button>:<button className="na-primary" disabled={answers[quizIndex]===undefined} onClick={()=>setQuizIndex(v=>Math.min(questions.length-1,v+1))}>Confirm answer & next <ArrowRight size={16}/></button>}</div>{quizResult[moduleId]&&<div className={'na-result-panel '+(quizResult[moduleId].passed?'is-passed':'is-failed')}><b>{quizResult[moduleId].passed?'Module completed':'Not passed yet'}</b><strong>{quizResult[moduleId].score}%</strong><p>{quizResult[moduleId].passed?'You passed the Recruitment Fundamentals knowledge check. Module 02 will unlock after your result is recorded.':'Review the lessons and try the module quiz again.'}</p></div>}</>})()}</section></section>}
-  {activeView==='final-exam'&&<section className="na-final-exam-shell">
-   <div className="na-final-topbar">
-    <div><div className="na-kicker">NANZ RECRUITMENT · LEADERSHIP CERTIFICATION</div><h2>Final Recruiter Examination</h2><p>20 assessed tasks · One continuous recruitment case · No hints during scoring</p></div>
-    <div className="na-final-session-pill"><i/> SECURE EXAM SESSION</div>
-   </div>
+  {activeView==='final-exam'&&<section className="na-final-exam-shell na-final-exam-remastered">
+   <div className="na-final-topbar"><div><div className="na-kicker">NANZ RECRUITMENT · LEADERSHIP CERTIFICATION</div><h2>Final Recruiter Examination</h2><p>20 assessed tasks · Advanced judgement · Evidence review · Live ticket simulation</p></div><div className="na-final-session-pill"><i/> SECURE EXAM SESSION</div></div>
    <div className="na-final-score-strip">
-    <div><span>MAXIMUM SCORE</span><strong>100 <small>PTS</small></strong></div>
-    <div><span>PASS REQUIREMENT</span><strong>85 <small>PTS</small></strong></div>
-    <div><span>YOUR PROGRESS</span><strong>{finalExamProgress}<small>/20</small></strong></div>
+    <div><span>MAXIMUM SCORE</span><strong>100 <small>PTS</small></strong></div><div><span>PASS REQUIREMENT</span><strong>85 <small>PTS</small></strong></div><div><span>YOUR PROGRESS</span><strong>{finalExamProgress}<small>/20</small></strong></div>
     {finalExamSession?<div><span>TIME REMAINING</span><strong className={finalExamTimeRemaining<=300?'na-final-time-warning':''}>{formatExamTime(finalExamTimeRemaining)} <small>MIN:SEC</small></strong></div>:<div><span>SESSION STATUS</span><strong>NO ACTIVE SESSION</strong></div>}
    </div>
    {finalExamSession?<>
-    {finalExamTimeRemaining===0&&<div className="na-final-expired-notice"><Clock3 size={15}/><span>The 45-minute session has expired. Your unsent answers cannot be submitted.</span><button type="button" onClick={()=>void beginFinalExam()} disabled={finalExamStarting}>Start a new exam session <ArrowRight size={14}/></button></div>}
-    <div className="na-final-progress-row"><div><span>{finalExamIndex<15?'PART I · RECRUITMENT KNOWLEDGE':'PART II · LIVE TICKET SIMULATION'}</span><b>QUESTION {String(finalExamIndex+1).padStart(2,'0')} / 20</b></div><div className="na-final-progress-track"><i style={{width:(finalExamProgress/20*100)+'%'}}/></div></div>
-    {finalExamIndex<15?<section className="na-final-knowledge-card">
-      <div className="na-final-knowledge-top"><span>KNOWLEDGE ASSESSMENT</span><span>{finalExamIndex+1} OF 15 · 4 POINTS EACH</span></div>
-      <div className="na-final-knowledge-body"><div className="na-final-question-number">{String(finalExamIndex+1).padStart(2,'0')}</div><div><div className="na-kicker">DECISION STANDARD</div><h3>{finalExamSession.questions[finalExamIndex]?.q}</h3></div></div>
+    {finalExamTimeRemaining===0&&<div className="na-final-expired-notice"><Clock3 size={15}/><span>The 45-minute session has expired. Unsubmitted answers cannot be scored.</span><button type="button" onClick={()=>void beginFinalExam()} disabled={finalExamStarting}>Start a new session <ArrowRight size={14}/></button></div>}
+    <div className="na-final-format-guide">
+     <div><span className="na-format-icon"><BookOpen/></span><b>15 judgement questions</b><small>60 points · four points each</small></div>
+     <div><span className="na-format-icon"><FileSearch/></span><b>Evidence Integrity Desk</b><small>8 points · four evidence files</small></div>
+     <div><span className="na-format-icon"><MessageSquare/></span><b>4 live ticket decisions</b><small>32 points · one continuous case</small></div>
+    </div>
+    <div className="na-final-progress-row"><div><span>{finalExamIndex<15?'PART I · ADVANCED RECRUITMENT JUDGEMENT':simulationStepIndex===0?'PART II · EVIDENCE INTEGRITY DESK':'PART II · LIVE RECRUITMENT TICKET'}</span><b>TASK {String(finalExamIndex+1).padStart(2,'0')} / 20</b></div><div className="na-final-progress-track"><i style={{width:(finalExamProgress/20*100)+'%'}}/></div></div>
+    {finalExamIndex<15?<section className="na-final-knowledge-card na-final-knowledge-card-premium">
+      <div className="na-final-knowledge-top"><span>ADVANCED KNOWLEDGE ASSESSMENT</span><span>{finalExamIndex+1} OF 15 · 4 POINTS</span></div>
+      <div className="na-final-knowledge-body"><div className="na-final-question-number">{String(finalExamIndex+1).padStart(2,'0')}</div><div><div className="na-kicker">CASE-BASED DECISION STANDARD</div><h3>{finalExamSession.questions[finalExamIndex]?.q}</h3></div></div>
       <div className="na-final-options">{finalExamSession.questions[finalExamIndex]?.a.map((choice,j)=><button type="button" key={j} className={'na-final-option '+(finalExamAnswers[finalExamIndex]===j?'selected':'')} onClick={()=>setFinalExamAnswers(v=>({...v,[finalExamIndex]:j}))}><span>{String.fromCharCode(65+j)}</span><b>{choice}</b><i>{finalExamAnswers[finalExamIndex]===j?<CheckCircle2 size={17}/>:<ArrowRight size={16}/>}</i></button>)}</div>
-      <div className="na-final-footer"><button type="button" className="na-secondary" disabled={finalExamIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(0,v-1))}>Previous</button><span>Answers are scored only after final submission.</span><button type="button" className="na-featured-button" disabled={finalExamAnswers[finalExamIndex]===undefined||finalExamTimeRemaining===0} onClick={()=>setFinalExamIndex(v=>v===14?15:Math.min(14,v+1))}>{finalExamIndex===14?'Enter live ticket simulation':'Confirm & continue'} <ArrowRight size={16}/></button></div>
-    </section>:<div className="na-final-simulation-layout">
+      <div className="na-final-footer"><button type="button" className="na-secondary" disabled={finalExamIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(0,v-1))}>Previous</button><span>Answer order is randomized for this session. Results are calculated after submission.</span><button type="button" className="na-featured-button" disabled={finalExamAnswers[finalExamIndex]===undefined||finalExamTimeRemaining===0} onClick={()=>setFinalExamIndex(v=>v===14?15:Math.min(14,v+1))}>{finalExamIndex===14?'Open evidence desk':'Confirm & continue'} <ArrowRight size={16}/></button></div>
+    </section>:<div className="na-final-simulation-layout na-final-live-case">
       <aside className="na-case-file">
-        <div className="na-case-file-head"><div className="na-case-file-icon"><ClipboardCheck size={19}/></div><div><span>PRIVATE RECRUITMENT CASE FILE</span><b>CASE #NANZ-1842</b></div></div>
-        <h3>{finalExamSession.simulation.case_title}</h3><p className="na-case-subtitle">{finalExamSession.simulation.case_subtitle}</p>
-        <div className="na-case-evidence-head"><span>VERIFICATION NOTES</span><small>READ BEFORE REPLYING</small></div>
-        {finalExamSession.simulation.evidence.map((item,i)=><div className="na-case-evidence" key={item.label}><div><b>{item.label}</b><span className={'na-case-status '+(item.status==='MISMATCH'?'red':item.status==='NEEDS VERIFICATION'||item.status==='CONFLICTING DETAIL'?'yellow':item.status==='PARTLY VERIFIED'||item.status==='CAUTION'?'amber':'neutral')}>{item.status}</span></div><p>{item.detail}</p></div>)}
-        <div className="na-case-rule"><ShieldCheck size={16}/><span><b>Your authority</b> You may review, request clarification and recommend. You cannot make the final applicant decision as a Trainee.</span></div>
+       <div className="na-case-file-head"><div className="na-case-file-icon"><ClipboardCheck size={19}/></div><div><span>PRIVATE RECRUITMENT CASE FILE</span><b>CASE #NANZ-1842</b></div></div>
+       <h3>{finalExamSession.simulation.case_title}</h3><p className="na-case-subtitle">{finalExamSession.simulation.case_subtitle}</p>
+       <div className="na-case-evidence-head"><span>CASE FILE OVERVIEW</span><small>REVIEW FIRST</small></div>
+       {finalExamSession.simulation.evidence.map(item=><div className="na-case-evidence" key={item.label}><div><b>{item.label}</b><span className={'na-case-status '+(item.status==='ACCOUNT MISMATCH'?'red':item.status==='IDENTITY NOT SHOWN'?'yellow':'amber')}>{item.status}</span></div><p>{item.detail}</p></div>)}
+       <div className="na-case-rule"><ShieldCheck size={16}/><span><b>Your authority</b> You may review, request clarification and recommend. You cannot make the final applicant decision as a Trainee.</span></div>
+       <div className="na-case-note"><FileSearch size={16}/><span><b>Evidence comes first</b> Do not treat a screenshot as verified until it is linked to the applicant and the correct review period.</span></div>
       </aside>
       <section className="na-ticket-simulation">
-        <div className="na-ticket-window-head"><div className="na-ticket-window-left"><div className="na-discord-lights"><i/><i/><i/></div><div><b><span>#</span> recruitment-ticket-1842</b><small>PRIVATE APPLICATION TICKET · NANZ ELITE</small></div></div><span className="na-ticket-live"><i/> LIVE SIMULATION</span></div>
-        <div className="na-ticket-case-strip"><span>APPLICANT <b>Kai</b></span><span>ROBLOX <b>KaiBuilds</b></span><span>STATUS <b>UNDER REVIEW</b></span></div>
-        <div className="na-ticket-messages">{simulationTranscript.map((message:any,index:number)=><div className={'na-ticket-message '+(message.role==='Trainee'?'from-trainee':message.role==='Owner'?'from-owner':'from-applicant')} key={index}><div className="na-ticket-avatar">{message.role==='Trainee'?'Y':message.role==='Owner'?'O':message.name.slice(0,1).toUpperCase()}</div><div className="na-ticket-message-content"><div><b>{message.name}</b><span>{message.role}</span><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div>
-        <div className="na-ticket-compose"><div className="na-ticket-compose-label"><div><span className="na-kicker">STAGE {String(simulationStepIndex+1).padStart(2,'0')} / 05</span><b>{activeSimulationStep?.title}</b></div><span className="na-stage-chip">{activeSimulationStep?.stage}</span></div><p className="na-ticket-prompt">{activeSimulationStep?.prompt}</p>
-          <div className="na-ticket-choice-list">{activeSimulationStep?.options.map((option,j)=><button type="button" key={j} className={'na-ticket-choice '+(finalSimulationAnswers[simulationStepIndex]===j?'selected':'')} disabled={finalExamTimeRemaining===0} onClick={()=>chooseSimulationOption(simulationStepIndex,j)}><span className="na-ticket-choice-letter">{String.fromCharCode(65+j)}</span><span><b>{option.label}</b><small>{option.message}</small></span><i>{finalSimulationAnswers[simulationStepIndex]===j?<CheckCircle2 size={17}/>:<ArrowRight size={15}/>}</i></button>)}</div>
-          {finalSimulationSent[simulationStepIndex]?<div className="na-ticket-sent-state"><CheckCircle2 size={16}/> Response sent. The applicant's reply has been added to the conversation.</div>:<button type="button" className="na-ticket-send" disabled={finalSimulationAnswers[simulationStepIndex]===undefined||finalExamTimeRemaining===0} onClick={sendSimulationResponse}>Send selected reply <ArrowRight size={16}/></button>}
-          {simulationStepIndex===4&&finalSimulationSent[4]&&<div className="na-ticket-final-submit"><div><b>Ticket simulation complete</b><small>Your handover has been recorded. Submit all 20 tasks for a final point assessment.</small></div><button type="button" disabled={!finalKnowledgeComplete||!finalSimulationComplete||finalExamSubmitting||finalExamTimeRemaining===0} onClick={()=>void submitFinalExam()}>{finalExamSubmitting?'Scoring examination…':'Submit final examination'} <ArrowRight size={16}/></button></div>}
-          <div className="na-ticket-nav"><button type="button" className="na-secondary" disabled={finalExamIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(14,v-1))}>{simulationStepIndex===0?'Previous question':'Previous stage'}</button><span>{Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length} / 5 responses sent</span>{simulationStepIndex<4&&finalSimulationSent[simulationStepIndex]&&<button type="button" className="na-secondary" onClick={()=>setFinalExamIndex(v=>Math.min(19,v+1))}>Next stage <ArrowRight size={14}/></button>}</div>
-        </div>
+       <div className="na-ticket-window-head"><div className="na-ticket-window-left"><div className="na-discord-lights"><i/><i/><i/></div><div><b><span>#</span> recruitment-ticket-1842</b><small>PRIVATE APPLICATION TICKET · NANZ ELITE</small></div></div><span className="na-ticket-live"><i/> LIVE SIMULATION</span></div>
+       <div className="na-ticket-case-strip"><span>APPLICANT <b>Kai</b></span><span>ROBLOX <b>KaiBuilds</b></span><span>STATUS <b>UNDER REVIEW</b></span></div>
+       <div className="na-ticket-messages">{simulationTranscript.map((message:any,index:number)=><div className={'na-ticket-message '+(message.role==='Trainee'?'from-trainee':message.role==='Owner'?'from-owner':'from-applicant')} key={index}><div className="na-ticket-avatar">{message.role==='Trainee'?'Y':message.role==='Owner'?'O':message.name.slice(0,1).toUpperCase()}</div><div className="na-ticket-message-content"><div><b>{message.name}</b><span>{message.role}</span><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div>
+       {simulationStepIndex===0?<section className="na-evidence-console">
+         <div className="na-evidence-console-head"><div><div className="na-kicker"><Fingerprint size={14}/> INTERACTIVE EVIDENCE AUDIT</div><h3>{finalExamSession.simulation.evidence_board.title}</h3><p>{finalExamSession.simulation.evidence_board.prompt}</p></div><div className="na-evidence-progress"><strong>{Object.keys(finalEvidenceAnswers).length}/4</strong><small>FILES REVIEWED</small></div></div>
+         <div className="na-evidence-board-grid">{finalExamSession.simulation.evidence_board.items.map((item,index)=><article className={'na-evidence-card '+(finalEvidenceAnswers[index]!==undefined?'is-classified':'')} key={item.id}>
+           <div className="na-evidence-file-head"><span className="na-evidence-file-icon"><FileSearch size={18}/></span><div><b>EVIDENCE 0{index+1}</b><small>{item.file}</small></div><span className="na-evidence-file-state">{finalEvidenceAnswers[index]!==undefined?'CLASSIFIED':'NEEDS REVIEW'}</span></div>
+           <h4>{item.title}</h4><p>{item.detail}</p><small className="na-evidence-source">{item.source}</small>
+           <div className="na-evidence-choice-list">{item.options.map((option,j)=><button type="button" key={j} className={finalEvidenceAnswers[index]===j?'selected':''} disabled={finalExamTimeRemaining===0} onClick={()=>chooseEvidenceOption(index,j)}><span>{String.fromCharCode(65+j)}</span><b>{option.label}</b>{finalEvidenceAnswers[index]===j&&<CheckCircle2 size={16}/>}</button>)}</div>
+         </article>)}</div>
+         <div className="na-evidence-console-footer"><div><ShieldAlert size={16}/><span>Classify what the file proves — not what you assume the applicant intended.</span></div><button type="button" className="na-ticket-send" disabled={!finalEvidenceComplete||finalExamTimeRemaining===0} onClick={sendSimulationResponse}>Submit evidence review <ArrowRight size={16}/></button></div>
+       </section>:<div className="na-ticket-compose">
+         <div className="na-ticket-compose-label"><div><span className="na-kicker">DECISION {String(simulationStepIndex+1).padStart(2,'0')} / 05</span><b>{activeSimulationStep?.title}</b></div><span className="na-stage-chip">{activeSimulationStep?.stage}</span></div>
+         <p className="na-ticket-prompt">{activeSimulationStep?.prompt}</p>
+         <div className="na-ticket-choice-list">{activeSimulationStep?.options.map((option,j)=><button type="button" key={j} className={'na-ticket-choice '+(finalSimulationAnswers[simulationStepIndex-1]===j?'selected':'')} disabled={finalExamTimeRemaining===0} onClick={()=>chooseSimulationOption(simulationStepIndex-1,j)}><span className="na-ticket-choice-letter">{String.fromCharCode(65+j)}</span><span><b>{option.label}</b><small>{option.message}</small></span><i>{finalSimulationAnswers[simulationStepIndex-1]===j?<CheckCircle2 size={17}/>:<ArrowRight size={15}/>}</i></button>)}</div>
+         {finalSimulationSent[simulationStepIndex]?<div className="na-ticket-sent-state"><CheckCircle2 size={16}/> Response sent. The applicant's reply has been added to the conversation.</div>:<button type="button" className="na-ticket-send" disabled={finalSimulationAnswers[simulationStepIndex-1]===undefined||finalExamTimeRemaining===0} onClick={sendSimulationResponse}>Send selected reply <ArrowRight size={16}/></button>}
+         {simulationStepIndex===4&&finalSimulationSent[4]&&<div className="na-ticket-final-submit"><div><b>Leadership handover ready</b><small>Your evidence classifications and all four ticket decisions are recorded. The Owner simulation will respond after scoring.</small></div><button type="button" disabled={!finalKnowledgeComplete||!finalSimulationComplete||finalExamSubmitting||finalExamTimeRemaining===0} onClick={()=>void submitFinalExam()}>{finalExamSubmitting?'Scoring examination…':'Submit final examination'} <ArrowRight size={16}/></button></div>}
+         <div className="na-ticket-nav"><button type="button" className="na-secondary" disabled={finalExamIndex===15} onClick={()=>setFinalExamIndex(v=>Math.max(15,v-1))}>Previous stage</button><span>{Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length} / 5 practical tasks complete</span>{simulationStepIndex<4&&finalSimulationSent[simulationStepIndex]&&<button type="button" className="na-secondary" onClick={()=>setFinalExamIndex(v=>Math.min(19,v+1))}>Next stage <ArrowRight size={14}/></button>}</div>
+       </div>}
       </section>
-    </div>}
-    <div className="na-final-question-index"><div className="na-final-index-label"><span>EXAM ROADMAP</span><small>15 KNOWLEDGE · 5 SIMULATION</small></div><div className="na-final-index-grid">{Array.from({length:20},(_,i)=><span key={i} className={(i===finalExamIndex?'current ':'')+(i<15?finalExamAnswers[i]!==undefined?'done':'':finalSimulationSent[i-15]?'done':'')+(i===15?' phase-start':'')}>{String(i+1).padStart(2,'0')}</span>)}</div></div>
-   </>:finalExamResult?<section className="na-final-result-card">
+     </div>}
+    <div className="na-final-question-index"><div className="na-final-index-label"><span>EXAM ROADMAP</span><small>15 KNOWLEDGE · 1 EVIDENCE AUDIT · 4 TICKET DECISIONS</small></div><div className="na-final-index-grid">{Array.from({length:20},(_,i)=><span key={i} className={(i===finalExamIndex?'current ':'')+(i<15?finalExamAnswers[i]!==undefined?'done':'':finalSimulationSent[i-15]?'done':'')+(i===15?' phase-start':'')}>{String(i+1).padStart(2,'0')}</span>)}</div></div>
+   </>:finalExamResult?<section className="na-final-result-card na-final-result-card-premium">
     <div className={'na-final-result-emblem '+(finalExamResult.passed?'passed':'failed')}>{finalExamResult.passed?<Award size={28}/>:<ShieldCheck size={28}/>}</div>
     <div className="na-kicker">FINAL CERTIFICATION RESULT</div><h2>{finalExamResult.passed?'Recruiter Standard Achieved':'Certification Not Yet Achieved'}</h2>
     <div className="na-final-score-big"><strong>{finalExamResult.score_points}</strong><span>/ {finalExamResult.max_score_points} POINTS</span></div>
-    <div className="na-final-breakdown"><div><span>Knowledge assessment</span><b>{finalExamResult.knowledge_points} / 60</b></div><div><span>Ticket simulation</span><b>{finalExamResult.simulation_points} / 40</b></div><div><span>Required to pass</span><b>{finalExamResult.required_score_points} / 100</b></div></div>
-    <details className="na-final-score-details"><summary>View detailed task scoring · 20 tasks · {finalExamResult.knowledge_breakdown.filter(item=>item.is_correct===false).length} wrong knowledge answers</summary>
-      <div className="na-final-detail-group"><b>PART I · KNOWLEDGE</b>{finalExamResult.knowledge_breakdown.map(item=><div key={'k'+item.display_index}><span>Q{item.display_index+1} · {item.question||'Knowledge question'}<small className={item.is_correct===undefined?'':item.is_correct?'na-final-answer-correct':'na-final-answer-wrong'}>{item.is_correct===undefined?'Selected: '+(item.selected_answer||'—'):item.is_correct?'Correct · '+(item.selected_answer||'Your answer'):'Incorrect · Your answer: '+(item.selected_answer||'—')}</small>{item.is_correct===false&&<small className="na-final-correct-answer">Correct answer: {item.correct_answer||'Answer not available in this attempt'}</small>}</span><b>{item.points_awarded ?? 0} / {item.max_points ?? 4} pts</b></div>)}</div>
-      <div className="na-final-detail-group"><b>PART II · LIVE TICKET SIMULATION</b>{finalExamResult.simulation_breakdown.map(item=><div key={item.step_id}><span>{item.stage||item.step_id} · {item.selected_label||item.selected_message||'Selected response'}{item.applicant_reply?' — '+item.applicant_reply:''}</span><b>{item.points_awarded ?? 0} / {item.max_points ?? 8} pts</b></div>)}</div>
+    <div className="na-final-breakdown"><div><span>Knowledge assessment</span><b>{finalExamResult.knowledge_points} / 60</b></div><div><span>Evidence & ticket simulation</span><b>{finalExamResult.simulation_points} / 40</b></div><div><span>Required to pass</span><b>{finalExamResult.required_score_points} / 100</b></div></div>
+    <details className="na-final-score-details"><summary>Review your 20 task results · {finalExamResult.knowledge_breakdown.filter(item=>item.is_correct===false).length} knowledge answers incorrect</summary>
+      <div className="na-final-detail-group"><b>PART I · ADVANCED KNOWLEDGE</b>{finalExamResult.knowledge_breakdown.map(item=><div key={'k'+item.display_index}><span>Q{item.display_index+1} · {item.question||'Knowledge question'}<small className={item.is_correct===undefined?'':item.is_correct?'na-final-answer-correct':'na-final-answer-wrong'}>{item.is_correct===undefined?'Selected: '+(item.selected_answer||'—'):item.is_correct?'Correct · '+(item.selected_answer||'Your answer'):'Incorrect · Your answer: '+(item.selected_answer||'—')}</small>{item.is_correct===false&&<><small className="na-final-correct-answer">Correct answer: {item.correct_answer||'Answer not available'}</small>{item.explanation&&<small className="na-final-explanation">{item.explanation}</small>}</>}</span><b>{item.points_awarded??0} / {item.max_points??4} pts</b></div>)}</div>
+      <div className="na-final-detail-group"><b>PART II · EVIDENCE & LIVE TICKET</b>{finalExamResult.simulation_breakdown.map(item=><div key={item.step_id}><span>{item.title||item.stage||item.step_id} · {item.selected_label||item.selected_message||'Selected response'}{item.evidence_breakdown?.map(e=><small className={e.is_correct?'na-final-answer-correct':'na-final-answer-wrong'} key={e.evidence_id}>{e.title}: {e.is_correct?'Correct classification':'Selected: '+e.selected_answer+' · Correct: '+e.correct_answer}{e.explanation?' — '+e.explanation:''}</small>)}{item.applicant_reply?' — '+item.applicant_reply:''}</span><b>{item.points_awarded??0} / {item.max_points??8} pts</b></div>)}</div>
     </details>
-    <div className={'na-final-owner-assessment '+(finalExamResult.ticket_handling_assessment==='meets_owner_standard'?'approved':'coaching')}><div><ShieldCheck size={18}/><span><b>SIMULATED OWNER ASSESSMENT · {finalExamResult.ticket_handling_assessment==='meets_owner_standard'?'HANDOVER APPROVED':'COACHING REQUIRED'}</b><small>{finalExamResult.ticket_handling_note}</small></span></div></div>
-    <p>{finalExamResult.passed?'Your examination has been saved. An Owner or Senior Recruiter will now review the result before any Discord role is changed.':'Your answers and points have been saved. You may retry after the ten-minute cooldown, subject to the three-attempt limit.'}</p>
+    <div className={'na-sim-owner-verdict '+finalExamResult.owner_verdict}>
+      <div className="na-sim-owner-head"><span className="na-sim-owner-avatar">O</span><div><b>NANZ Owner</b><small>SIMULATED LEADERSHIP REVIEW · TRAINING CASE</small></div><span className={'na-sim-owner-status '+finalExamResult.owner_verdict}>{finalExamResult.owner_verdict==='approved'?'APPROVED':finalExamResult.owner_verdict==='conditional'?'BORDERLINE · APPROVED':'NOT APPROVED'}</span></div>
+      <p>{finalExamResult.owner_feedback}</p>
+    </div>
+    <p>{finalExamResult.passed?'Your examination has been saved. An Owner or Senior Recruiter will review the actual result before any Discord role is changed.':'Your answers and points have been saved. You may attempt the final examination again after the one-hour cooldown, subject to the attempt limit.'}</p>
     {!finalExamResult.passed&&academyAccount?.profile?.status==='trainee'&&<button className="na-secondary" disabled={finalRetryRemaining>0||finalExamStarting} onClick={()=>void beginFinalExam()}>{finalRetryRemaining>0?'Retry available in '+formatRetry(finalRetryRemaining):'Start a new attempt'} <ArrowRight size={15}/></button>}
     <button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training')}}>Return to Academy <ArrowRight size={16}/></button>
-   </section>:<section className="na-auth-panel glass-card"><h2>Final examination session closed</h2><p>Your exam session is no longer active. Return to the Academy to check your saved result or start another eligible attempt.</p><button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training');void loadAcademyAccount()}}>Return to Academy</button></section>}
+   </section>:<section className="na-auth-panel glass-card"><h2>Final examination session closed</h2><p>Your exam session is no longer active. Return to the Academy to check your saved result or start another eligible exam attempt.</p><button className="na-featured-button" onClick={()=>{setActiveView('home');window.history.pushState({},'','/training');void loadAcademyAccount()}}>Return to Academy</button></section>}
    {authError&&<p className="na-auth-error">{authError}</p>}
   </section>}
+
   {activeView!=='home'&&activeView!=='modules'&&activeView!=='module-intro'&&activeView!=='lesson'&&activeView!=='quiz'&&activeView!=='final-exam'&&null}
   </>:<section className="na-auth-panel glass-card"><h2>Academy access unavailable</h2><p>Your Discord account is connected, but the NANZ Recruiter Academy could not find or load its enrolled trainee profile.</p><button className="na-secondary" onClick={()=>void loadAcademyAccount()}>Retry connection</button></section>}</>}
   <footer><span>NANZ</span> RECRUITMENT ACADEMY <i/> OFFICIAL STAFF TRAINING</footer>
