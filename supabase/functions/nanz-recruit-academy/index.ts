@@ -137,7 +137,7 @@ Deno.serve(async req=>{
    const presented=req.headers.get("x-nanz-bot-secret")||"";
    if(expected.length<32||presented!==expected)return json({error:"bot_unauthorized"},401);
    const discordId=String(body.discord_user_id||"");
-   if(!/^\\d{15,22}$/.test(discordId))return json({error:"invalid_discord_id"},400);
+   if(!/^\d{15,22}$/.test(discordId))return json({error:"invalid_discord_id"},400);
 
    if(action==="bot_enroll"){
      const {data:existing}=await admin.from("nanz_recruiter_profiles").select("id,status").eq("discord_user_id",discordId).maybeSingle();
@@ -191,7 +191,7 @@ Deno.serve(async req=>{
 
    if(action==="bot_claim_promotion_dm"){
      const targetId=String(body.target_discord_user_id||"");
-     if(!/^\\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
+     if(!/^\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
      const now=new Date().toISOString();
      const retryBefore=new Date(Date.now()-5*60*1000).toISOString();
      const {data:claim,error}=await admin.from("nanz_recruiter_profiles")
@@ -206,7 +206,7 @@ Deno.serve(async req=>{
 
    if(action==="bot_promotion_dm_result"){
      const targetId=String(body.target_discord_user_id||"");
-     if(!/^\\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
+     if(!/^\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
      const delivered=body.success===true;
      const now=new Date().toISOString();
      const changes=delivered
@@ -228,7 +228,7 @@ Deno.serve(async req=>{
 
    if(action==="bot_promotion_result"||action==="bot_promote"){
      const targetId=String(body.target_discord_user_id||discordId);
-     if(!/^\\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
+     if(!/^\d{15,22}$/.test(targetId))return json({error:"invalid_target_discord_id"},400);
      const {data:profile}=await admin.from("nanz_recruiter_profiles").select("id,status")
        .eq("discord_user_id",targetId).maybeSingle();
      if(!profile)return json({error:"profile_not_found"},404);
@@ -260,7 +260,7 @@ Deno.serve(async req=>{
      if(!profile)return json({error:"profile_not_found"},404);
      if(!["trainee","exam_passed"].includes(profile.status))return json({error:"profile_not_resettable"},409);
      const reviewerDiscordId=String(body.approved_by||"");
-     if(!/^\\d{15,22}$/.test(reviewerDiscordId))return json({error:"owner_actor_required"},400);
+     if(!/^\d{15,22}$/.test(reviewerDiscordId))return json({error:"owner_actor_required"},400);
      const reason=String(body.reason||"Owner-authorized exam reset").slice(0,1000);
      const now=new Date().toISOString();
      const {error:attemptError}=await admin.from("nanz_recruiter_exam_attempts").update({
