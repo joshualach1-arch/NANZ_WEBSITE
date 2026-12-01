@@ -86,32 +86,14 @@ Deno.serve(async(req)=>{
 
   if(action==="academy_overview"){
    if(!["owner","senior_recruiter"].includes(a.access_role))return json({error:"reviewer_not_authorized"},403);
-   const [profileResult,moduleResult,moduleAttemptResult,examAttemptResult,reviewResult]=await Promise.all([
-     db.from("nanz_recruiter_profiles")
-       .select("id,discord_user_id,discord_username,status,created_at,updated_at,owner_approved_at,owner_approved_by,promotion_discord_synced_at,promotion_discord_sync_error")
-       .order("updated_at",{ascending:false}).limit(500),
-     db.from("nanz_recruiter_modules")
-       .select("slug,title,sort_order,pass_percent,is_active")
-       .eq("is_active",true).order("sort_order"),
-     db.from("nanz_recruiter_module_attempts")
-       .select("id,recruiter_id,module_slug,score_percent,passed,correct_count,total_questions,attempted_at,answers")
-       .order("attempted_at",{ascending:false}).limit(10000),
-     db.from("nanz_recruiter_exam_attempts")
-       .select("id,recruiter_id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,voided_at,voided_by,voided_reason,score_points,max_score_points,required_score_points,knowledge_points,simulation_points,answers")
-       .order("attempt_number",{ascending:false}).limit(5000),
-     db.from("nanz_recruiter_exam_reviews")
-       .select("id,recruiter_id,exam_attempt_id,status,reviewer_username,reviewer_role,reviewer_discord_id,decision_note,created_at,reviewed_at")
-       .order("created_at",{ascending:false}).limit(2000)
-   ]);
-   if(profileResult.error||moduleResult.error||moduleAttemptResult.error||examAttemptResult.error||reviewResult.error){
-     return json({error:"academy_overview_load_failed"},500);
-   }
+   const {data:overview,error}=await db.rpc("nanz_admin_recruiter_academy_overview");
+   if(error||!overview)return json({error:"academy_overview_load_failed"},500);
 
-   const profiles=profileResult.data||[];
-   const modules=moduleResult.data||[];
-   const moduleAttempts=moduleAttemptResult.data||[];
-   const examAttempts=examAttemptResult.data||[];
-   const reviews=reviewResult.data||[];
+   const profiles=overview.profiles||[];
+   const modules=overview.modules||[];
+   const moduleAttempts=overview.module_attempts||[];
+   const examAttempts=overview.exam_attempts||[];
+   const reviews=overview.reviews||[];
 
    const attemptsByRecruiter=new Map<string,any[]>();
    for(const attempt of moduleAttempts){
@@ -173,18 +155,14 @@ Deno.serve(async(req)=>{
      };
    });
 
-   const stats={
-     total_trainees:profiles.filter(profile=>["trainee","exam_passed","promotion_pending"].includes(profile.status)).length,
-     training_in_progress:items.filter(item=>item.profile.status==="trainee"&&item.completed_modules>0&&item.completed_modules<item.total_modules).length,
-     not_started:items.filter(item=>item.profile.status==="trainee"&&item.completed_modules===0).length,
-     modules_completed:items.filter(item=>item.profile.status==="trainee"&&item.completed_modules===item.total_modules&&item.total_modules>0).length,
-     awaiting_approval:items.filter(item=>item.awaiting_approval).length,
-     promotion_pending:profiles.filter(profile=>profile.status==="promotion_pending").length,
-     active_recruiters:profiles.filter(profile=>profile.status==="recruiter").length,
-     suspended:profiles.filter(profile=>profile.status==="suspended").length
-   };
-
-   return json({ok:true,access_role:a.access_role,generated_at:new Date().toISOString(),stats,modules,items});
+   return json({
+     ok:true,
+     access_role:a.access_role,
+     generated_at:overview.generated_at,
+     stats:overview.stats||{},
+     modules,
+     items
+   });
   }
 
   if(action==="review_queue"){
