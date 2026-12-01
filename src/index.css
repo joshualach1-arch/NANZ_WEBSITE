@@ -1106,3 +1106,160 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .na-admin-module-answer-details b { color:var(--text3); font-size:8px; }
 .na-admin-module-answer-details span { color:var(--text2); font-size:8px; line-height:1.45; }
 .na-admin-module-answer-details small { color:var(--text3); font-size:8px; text-align:right; }
+
+/* ── NANZ Academy Admin route: isolated, Discord-gated staff workspace ── */
+.na-admin-portal {
+  --surface1:#0d1421;
+  --surface2:#121d2e;
+  --surface3:#1c2a3e;
+  --separator:rgba(137,169,215,.15);
+  --text:#f4f7ff;
+  --text2:#c3cee0;
+  --text3:#8493aa;
+  --blue:#72bfff;
+  --green:#58d69b;
+  --red:#ff7587;
+  position:relative; isolation:isolate; min-height:100vh; overflow:hidden;
+  padding:22px 26px 26px; background:#05070c; color:#f4f7ff;
+}
+.na-admin-portal-glow { position:absolute; z-index:-1; pointer-events:none; width:720px; height:520px; filter:blur(110px); opacity:.16; border-radius:50%; }
+.na-admin-portal-glow-a { top:-250px; right:-130px; background:#1464b7; }
+.na-admin-portal-glow-b { top:38%; left:-430px; background:#123d75; opacity:.12; }
+.na-admin-portal-shell { width:min(1500px,100%); margin:0 auto; position:relative; z-index:1; }
+.na-admin-portal-nav {
+  display:flex; align-items:center; justify-content:space-between; gap:18px;
+  min-height:54px; padding:0 0 16px; border-bottom:1px solid rgba(134,165,208,.16);
+}
+.na-admin-portal-brand { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:#eef5ff; font-size:14px; font-weight:900; letter-spacing:.02em; }
+.na-admin-portal-brand img { width:35px; height:35px; object-fit:contain; border-radius:10px; }
+.na-admin-portal-brand b { color:#78c6ff; }
+.na-admin-back-link { display:inline-flex; align-items:center; gap:8px; color:#aab8cc; font-size:11px; font-weight:700; text-decoration:none; }
+.na-admin-back-link:hover { color:#fff; }
+.na-admin-portal-heading {
+  display:grid; grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);
+  align-items:center; gap:32px; padding:44px 0 30px;
+}
+.na-admin-portal-kicker { display:inline-flex; align-items:center; gap:8px; color:#72bfff; font-size:9px; font-weight:900; letter-spacing:.17em; }
+.na-admin-portal-heading h1 { margin:13px 0 10px; color:#f6f8fd; font-size:clamp(34px,4.4vw,58px); font-weight:850; letter-spacing:-.055em; line-height:1.04; }
+.na-admin-portal-heading h1 span { color:#75c4ff; }
+.na-admin-portal-heading p { max-width:650px; margin:0; color:#98a8bf; font-size:13px; line-height:1.75; }
+.na-admin-portal-session {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px;
+  padding:15px; border:1px solid rgba(105,164,232,.24); border-radius:17px;
+  background:linear-gradient(145deg,rgba(18,43,71,.94),rgba(10,17,29,.97));
+  box-shadow:0 18px 70px rgba(0,0,0,.2);
+}
+.na-admin-portal-user { display:flex; align-items:center; gap:11px; min-width:0; }
+.na-admin-portal-user > img,.na-admin-portal-user > span {
+  width:40px; height:40px; flex:0 0 40px; object-fit:cover; border-radius:13px;
+  border:1px solid rgba(113,192,255,.5);
+}
+.na-admin-portal-user > span { display:grid; place-items:center; color:#d5eeff; font-size:16px; font-weight:900; background:#13355b; }
+.na-admin-portal-user > div { display:grid; min-width:0; gap:4px; }
+.na-admin-portal-user b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#eef5ff; font-size:12px; }
+.na-admin-portal-user small { color:#879bb7; font-size:9px; }
+.na-admin-portal-role { display:inline-flex; align-items:center; gap:6px; justify-self:end; padding:6px 9px; border-radius:999px; background:rgba(45,180,120,.12); color:#66dba5; font-size:8px; font-weight:900; letter-spacing:.08em; }
+.na-admin-portal-role.senior_recruiter { background:rgba(88,139,220,.15); color:#91c8ff; }
+.na-admin-portal-session > button {
+  grid-column:1 / -1; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:32px; border:1px solid rgba(131,157,191,.2); border-radius:9px;
+  background:rgba(5,12,22,.45); color:#aab8ca; font-size:10px; font-weight:800; cursor:pointer;
+}
+.na-admin-portal-session > button:hover { color:#fff; border-color:rgba(131,192,255,.4); }
+.na-admin-portal-session > button:disabled { opacity:.5; cursor:wait; }
+.na-admin-portal-content { display:grid; gap:16px; padding-bottom:30px; }
+.na-admin-portal-section-intro { display:flex; align-items:end; justify-content:space-between; gap:16px; margin:8px 0 0; }
+.na-admin-portal-section-intro > div:first-child > span,.na-admin-portal-review-divider > div > span {
+  color:#6daeea; font-size:8px; font-weight:900; letter-spacing:.16em;
+}
+.na-admin-portal-section-intro h2,.na-admin-portal-review-divider h2 { margin:6px 0 0; color:#f3f6fc; font-size:22px; letter-spacing:-.035em; }
+.na-admin-portal-live { display:inline-flex; align-items:center; gap:7px; color:#72d7a4; font-size:8px; font-weight:900; letter-spacing:.1em; }
+.na-admin-portal-live i { width:6px; height:6px; border-radius:50%; background:#4bdc99; box-shadow:0 0 12px rgba(75,220,153,.65); }
+.na-admin-portal-content .na-academy-overview { margin-top:0; padding:18px; border:1px solid rgba(120,151,192,.19); border-radius:18px; background:rgba(10,16,27,.88); box-shadow:0 20px 70px rgba(0,0,0,.2); }
+.na-admin-portal-content .na-academy-overview > .sa-section-head { color:#7cc6ff; padding-bottom:13px; border-bottom:1px solid rgba(130,160,197,.12); }
+.na-admin-portal-content .na-academy-overview > .sa-section-head b { color:#f1f5fc; font-size:13px; }
+.na-admin-portal-content .na-academy-overview .na-admin-trainee-list { border-color:rgba(132,163,203,.14); }
+.na-admin-portal-content .na-admin-trainee-row { background:rgba(15,24,39,.7); }
+.na-admin-portal-content .na-admin-trainee-row:hover,.na-admin-portal-content .na-admin-trainee-item.expanded .na-admin-trainee-row { background:rgba(24,40,61,.8); }
+.na-admin-portal-content .na-admin-list-heading { background:rgba(28,44,65,.72); }
+.na-admin-portal-content .na-admin-trainee-detail { background:rgba(9,15,25,.75); }
+.na-admin-portal-content .na-admin-module-detail,.na-admin-portal-content .na-admin-exam-attempt { background:rgba(18,29,46,.7); }
+.na-admin-portal-review-divider { display:flex; justify-content:space-between; align-items:end; padding:22px 0 0; margin-top:10px; border-top:1px solid rgba(129,158,195,.15); }
+.na-admin-portal-review-divider p { margin:7px 0 0; color:#8d9db4; font-size:11px; line-height:1.5; }
+.na-admin-portal-content > .sa-academy-admin { padding:18px; border:1px solid rgba(120,151,192,.19); border-radius:18px; background:rgba(10,16,27,.88); }
+.na-admin-portal-footer { padding:20px 0 5px; text-align:center; color:#dbe5f4; font-size:9px; font-weight:900; letter-spacing:.18em; }
+.na-admin-portal-footer span { color:#64758d; }
+.na-admin-gate-card {
+  width:min(540px,100%); display:grid; justify-items:center; gap:13px; margin:clamp(70px,13vh,150px) auto 80px;
+  padding:34px 32px; text-align:center; border:1px solid rgba(111,165,226,.25); border-radius:23px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(27,76,128,.25),transparent 65%),linear-gradient(155deg,rgba(16,27,43,.98),rgba(7,12,21,.98));
+  box-shadow:0 28px 100px rgba(0,0,0,.38);
+}
+.na-admin-gate-symbol { width:58px; height:58px; display:grid; place-items:center; border:1px solid rgba(112,188,255,.35); border-radius:17px; background:rgba(37,111,184,.16); color:#79c7ff; }
+.na-admin-gate-symbol svg { width:25px; height:25px; }
+.na-admin-gate-card h1 { margin:0; color:#f5f7fb; font-size:clamp(25px,4vw,34px); letter-spacing:-.045em; }
+.na-admin-gate-card > p { max-width:420px; margin:0; color:#9baac0; font-size:12px; line-height:1.75; }
+.na-admin-gate-message { width:100%; padding:11px 13px; border:1px solid rgba(224,166,63,.24); border-radius:10px; background:rgba(161,111,29,.1); color:#edc579; font-size:10px; line-height:1.6; overflow-wrap:anywhere; }
+.na-admin-gate-message.warning { border-color:rgba(228,117,129,.22); background:rgba(170,58,77,.09); color:#f1a4ae; }
+.na-admin-gate-primary,.na-admin-gate-secondary {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  width:100%; min-height:48px; padding:0 16px; border-radius:12px;
+  font-size:11px; font-weight:900; text-decoration:none; cursor:pointer;
+}
+.na-admin-gate-primary { margin-top:3px; border:1px solid rgba(123,202,255,.45); background:linear-gradient(100deg,#1679ea,#38b8ec); color:#fff; box-shadow:0 8px 25px rgba(26,129,231,.2); }
+.na-admin-gate-primary:hover { filter:brightness(1.08); transform:translateY(-1px); }
+.na-admin-gate-primary:disabled,.na-admin-gate-secondary:disabled { opacity:.6; cursor:wait; }
+.na-admin-gate-secondary { min-height:38px; width:auto; padding:0 12px; border:1px solid rgba(123,167,220,.22); background:rgba(14,28,47,.65); color:#a9c8ec; }
+.na-admin-gate-footnote { display:flex; align-items:center; gap:6px; color:#7387a2; font-size:9px; }
+.na-admin-gate-spinner { animation:na-admin-gate-spin 1.1s linear infinite; }
+@keyframes na-admin-gate-spin { to { transform:rotate(360deg); } }
+.sa-discord-role-config { padding:15px; border:1px solid rgba(105,160,226,.22); border-radius:13px; background:rgba(25,62,102,.07); }
+.sa-discord-role-guild { display:flex; flex-wrap:wrap; justify-content:space-between; gap:9px; margin:10px 0; padding:9px 11px; border:1px solid var(--separator); border-radius:8px; background:var(--surface2); }
+.sa-discord-role-guild span { color:var(--text3); font-size:8px; font-weight:900; letter-spacing:.1em; }
+.sa-discord-role-guild b { color:var(--text2); font-size:10px; font-variant-numeric:tabular-nums; }
+.sa-role-id-field { display:grid; flex:1 1 235px; gap:6px; color:var(--text2); font-size:10px; font-weight:800; }
+.sa-role-id-field input { width:100%; min-width:0; }
+.sa-discord-role-config > .sa-note { max-width:900px; line-height:1.6; }
+@media (max-width: 860px) {
+  .na-admin-portal { padding:15px 14px 20px; }
+  .na-admin-portal-heading { grid-template-columns:1fr; gap:19px; padding:30px 0 23px; }
+  .na-admin-portal-session { max-width:430px; }
+  .na-admin-portal-content .na-academy-overview { padding:12px; }
+}
+@media (max-width: 560px) {
+  .na-admin-portal-nav { min-height:48px; }
+  .na-admin-portal-brand { font-size:12px; }
+  .na-admin-back-link { font-size:9px; }
+  .na-admin-portal-heading h1 { font-size:36px; }
+  .na-admin-portal-section-intro { align-items:start; flex-direction:column; }
+  .na-admin-portal-review-divider h2 { font-size:20px; }
+  .na-admin-gate-card { margin:54px auto; padding:26px 18px; }
+  .na-admin-portal-footer { font-size:7px; letter-spacing:.12em; }
+}
+
+/* Correct / incorrect answer callouts in exam details */
+.na-final-answer-correct,.sa-academy-answer-record small.is-correct,.na-admin-answer-row small.is-correct {
+  color:#65dca7 !important; font-weight:800;
+}
+.na-final-answer-wrong,.sa-academy-answer-record small.is-incorrect,.na-admin-answer-row small.is-incorrect {
+  color:#ff8794 !important; font-weight:800;
+}
+.na-final-correct-answer,.sa-academy-correct-answer,.na-admin-correct-answer {
+  display:block; margin-top:4px; color:#7fcaad !important; font-size:9px !important; line-height:1.5;
+}
+.sa-academy-correct-answer { padding-left:2px; }
+.na-admin-correct-answer { color:#80cdb1 !important; }
+
+.na-admin-portal-content > .sa-academy-admin {
+  padding:18px; border:1px solid rgba(120,151,192,.19);
+  border-radius:18px; background:rgba(10,16,27,.88);
+}
+.na-admin-portal-content .sa-academy-admin .sa-academy-review-card {
+  background:rgba(17,29,46,.78);
+  border-color:rgba(132,163,203,.16);
+}
+.na-admin-portal-content .sa-academy-admin .sa-academy-review-actions textarea {
+  background:rgba(6,13,22,.86);
+}
+.sa-academy-review-legacy > div strong { color:#b5c5da; }
+.sa-academy-review-legacy > div small { color:#90a0b7; }

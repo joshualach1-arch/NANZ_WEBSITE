@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Award, Bell, Check, Flag, KeyRound, Save, Swords, Trash2, Trophy } from 'lucide-react';
+import { Award, Bell, Check, Flag, KeyRound, Save, ShieldCheck, Swords, Trash2, Trophy } from 'lucide-react';
 import { PlayerConnectionsSection } from '@/components/PlayerConnections';
 import { RecruiterReviewAdmin } from '@/components/RecruiterReviewAdmin';
 import { RecruiterAcademyOverview } from '@/components/RecruiterAcademyOverview';
@@ -68,7 +68,11 @@ export function StaffAdmin() {
         Authorization:`Bearer ${bearer}`,
         apikey:import.meta.env.VITE_SUPABASE_ANON_KEY
       },
-      body:JSON.stringify({action,...payload})
+      body:JSON.stringify({
+        action,
+        ...payload,
+        discord_access_token:(sessionData.session as unknown as {provider_token?:string|null}|null)?.provider_token || ''
+      })
     });
     const data=await res.json().catch(()=>null);
     if(!res.ok||data?.error)throw new Error(String(data?.detail??data?.error??`Request failed (${res.status})`));
@@ -78,7 +82,11 @@ export function StaffAdmin() {
     setStatus({ok:null,err:null});
     const {error}=await supabase.auth.signInWithOAuth({
       provider:'discord',
-      options:{redirectTo:window.location.href}
+      options:{
+        redirectTo:window.location.origin+'/#admin',
+        scopes:'identify guilds.members.read',
+        queryParams:{prompt:'consent'}
+      }
     });
     if(error)setStatus({ok:null,err:error.message});
   };
@@ -136,6 +144,7 @@ export function StaffAdmin() {
     <RecruiterAcademyOverview passkey={passkey} authRequest={authRequest} />
     <RecruiterReviewAdmin passkey={passkey} accessRole={accessRole} authRequest={authRequest} />
     {accessRole === 'owner' && <>
+      <RecruiterDiscordRoleSettings passkey={passkey} authRequest={authRequest} />
       <RivalsSection passkey={passkey} rivals={rivals} run={run} />
       <GoalsSection passkey={passkey} goals={goals} run={run} />
       <MissionsSection passkey={passkey} missions={missions} members={members} run={run} />
@@ -146,6 +155,69 @@ export function StaffAdmin() {
       <PlayerConnectionsSection passkey={passkey} members={members} run={run} />
     </>}
   </div>;
+}
+
+type StaffAuthRequest = (action:string,payload?:Record<string,string>)=>Promise<any>;
+
+function RecruiterDiscordRoleSettings({passkey,authRequest}:{passkey:string;authRequest:StaffAuthRequest}) {
+  const [guildId,setGuildId]=useState('');
+  const [ownerRoleId,setOwnerRoleId]=useState('');
+  const [seniorRoleId,setSeniorRoleId]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [notice,setNotice]=useState<{ok:string|null;err:string|null}>({ok:null,err:null});
+
+  const loadConfig=useCallback(async()=>{
+    setLoading(true);
+    setNotice({ok:null,err:null});
+    try{
+      const data=await authRequest('get_recruiter_roles_config',{token:passkey});
+      setGuildId(String(data.guild_id||''));
+      setOwnerRoleId(String(data.owner_role_id||''));
+      setSeniorRoleId(String(data.senior_recruiter_role_id||''));
+    }catch(error){
+      setNotice({ok:null,err:error instanceof Error?error.message:'Discord role configuration could not be loaded.'});
+    }finally{
+      setLoading(false);
+    }
+  },[authRequest,passkey]);
+
+  useEffect(()=>{void loadConfig()},[loadConfig]);
+
+  const saveConfig=async()=>{
+    setSaving(true);
+    setNotice({ok:null,err:null});
+    try{
+      await authRequest('configure_recruiter_roles',{
+        token:passkey,
+        owner_role_id:ownerRoleId.trim(),
+        senior_recruiter_role_id:seniorRoleId.trim()
+      });
+      setNotice({ok:'Discord role verification is configured. /training/admin can now validate Owner and Senior Recruiter access.',err:null});
+      await loadConfig();
+    }catch(error){
+      setNotice({ok:null,err:error instanceof Error?error.message:'Discord role configuration could not be saved.'});
+    }finally{
+      setSaving(false);
+    }
+  };
+
+  const validIds=/^\d{15,22}$/.test(ownerRoleId.trim())&&/^\d{15,22}$/.test(seniorRoleId.trim())&&ownerRoleId.trim()!==seniorRoleId.trim();
+
+  return <section className="sa-section sa-discord-role-config">
+    <div className="sa-section-head"><ShieldCheck size={16}/><b>Discord Role Verification</b><small>Required for /training/admin access</small></div>
+    <p className="sa-note">The Academy Admin route checks the signed-in Discord account against the NANZ server and these exact role IDs. Only the Owner can change this configuration.</p>
+    <div className="sa-discord-role-guild"><span>NANZ DISCORD SERVER</span><b>{guildId||'Guild ID not configured'}</b></div>
+    <div className="sa-form-row">
+      <label className="sa-role-id-field">Owner role ID<input value={ownerRoleId} onChange={event=>setOwnerRoleId(event.target.value)} inputMode="numeric" placeholder="Copy ID from Discord Server Settings → Roles"/></label>
+      <label className="sa-role-id-field">Senior Recruiter role ID<input value={seniorRoleId} onChange={event=>setSeniorRoleId(event.target.value)} inputMode="numeric" placeholder="Copy ID from Discord Server Settings → Roles"/></label>
+      <button className="btn-pill active" onClick={()=>void saveConfig()} disabled={saving||loading||!validIds}>{saving?'Saving…':'Save role IDs'}</button>
+      <button className="btn-pill" onClick={()=>void loadConfig()} disabled={loading||saving}>{loading?'Loading…':'Refresh'}</button>
+    </div>
+    <small className="sa-note">Enable Developer Mode in Discord, then right-click each role and choose Copy Role ID. The IDs are stored in Supabase; role membership is checked with Discord on every admin request.</small>
+    {notice.ok&&<div className="sa-status ok">{notice.ok}</div>}
+    {notice.err&&<div className="sa-status err">{notice.err}</div>}
+  </section>;
 }
 
 type RunFn = (label: string, fn: () => PromiseLike<unknown>) => Promise<void>;

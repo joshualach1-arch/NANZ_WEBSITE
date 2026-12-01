@@ -29,7 +29,7 @@ type ReviewItem = {
     total_questions: number;
     submitted_at: string;
     answers?: {
-      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; points_awarded?:number; max_points?:number }[];
+      knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; correct_option?:number; correct_answer?:string; is_correct?:boolean; points_awarded?:number; max_points?:number }[];
       simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; incoming?:string; options?:string[]; selected_option:number; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[];
       ticket_handling_assessment?: 'meets_owner_standard'|'coaching_needed';
       ticket_handling_note?: string;
@@ -129,6 +129,7 @@ export function RecruiterReviewAdmin({
     const knowledgeAnswers = item.exam.answers?.knowledge ?? [];
     const simulationAnswers = item.exam.answers?.simulation ?? [];
     const answerLetter = (value: number) => String.fromCharCode(65 + value);
+    const incorrectKnowledgeCount = knowledgeAnswers.filter((answer) => answer.is_correct === false).length;
     return (
       <article className="sa-academy-review-card" key={item.id}>
         <div className="sa-academy-review-top">
@@ -140,29 +141,45 @@ export function RecruiterReviewAdmin({
             {item.status === 'pending' ? 'AWAITING REVIEW' : item.status.toUpperCase()}
           </span>
         </div>
-        <div className="sa-academy-review-metrics sa-academy-review-points">
-          <div><strong>{item.exam.score_points ?? Math.round(Number(item.exam.score_percent))} / {item.exam.max_score_points ?? 100}</strong><small>TOTAL POINTS</small></div>
-          <div><strong>{item.exam.knowledge_points ?? ((item.exam.correct_count || 0) * 4)} / 60</strong><small>KNOWLEDGE</small></div>
-          <div><strong>{item.exam.simulation_points ?? 0} / 40</strong><small>TICKET SIMULATION</small></div>
-        </div>
-        <div className="sa-academy-review-meta">
-          <span>Pass mark · {item.exam.required_score_points ?? 85} / 100 points</span>
-          <span>Attempt #{item.exam.attempt_number}</span>
-        </div>
+        {item.exam.score_points !== undefined && item.exam.score_points !== null ? (
+          <>
+            <div className="sa-academy-review-metrics sa-academy-review-points">
+              <div><strong>{item.exam.score_points} / {item.exam.max_score_points ?? 100}</strong><small>TOTAL POINTS</small></div>
+              <div><strong>{item.exam.knowledge_points ?? 0} / 60</strong><small>KNOWLEDGE</small></div>
+              <div><strong>{item.exam.simulation_points ?? 0} / 40</strong><small>TICKET SIMULATION</small></div>
+            </div>
+            <div className="sa-academy-review-meta">
+              <span>Pass mark · {item.exam.required_score_points ?? 85} / 100 points</span>
+              <span>Attempt #{item.exam.attempt_number}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="sa-academy-review-metrics sa-academy-review-points sa-academy-review-legacy">
+              <div><strong>{Number(item.exam.score_percent).toFixed(1)}%</strong><small>LEGACY PERCENTAGE SCORE</small></div>
+              <div><strong>{item.exam.correct_count} / {item.exam.total_questions}</strong><small>CORRECT ANSWERS</small></div>
+              <div><strong>#{item.exam.attempt_number}</strong><small>ATTEMPT</small></div>
+            </div>
+            <div className="sa-academy-review-meta">
+              <span>Legacy percentage-based examination</span>
+              <span>Submitted {dateLabel(item.exam.submitted_at)}</span>
+            </div>
+          </>
+        )}
         <div className="sa-academy-review-meta">
           <span><Clock3 size={13}/> Submitted {dateLabel(item.exam.submitted_at)}</span>
           <span>Review opened {dateLabel(item.created_at)}</span>
         </div>
         {(knowledgeAnswers.length > 0 || simulationAnswers.length > 0) && (
           <details className="sa-academy-answer-details">
-            <summary>View saved answer record ({knowledgeAnswers.length} knowledge · {simulationAnswers.length} ticket decisions)</summary>
+            <summary>View saved answer record ({knowledgeAnswers.length} knowledge · {simulationAnswers.length} ticket decisions · {incorrectKnowledgeCount} wrong answers)</summary>
             {knowledgeAnswers.length > 0 && <div className="sa-academy-answer-record">
               <b className="sa-academy-answer-section">KNOWLEDGE ASSESSMENT</b>
               {knowledgeAnswers.map((answer) => (
                 <div key={'k-'+answer.display_index}>
                   <b>Q{answer.question_index + 1}</b>
                   <span>{answer.question || 'Question record'}</span>
-                  <small>Selected: {answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 4} pts</small>
+                  <small className={answer.is_correct===undefined?'':answer.is_correct?'is-correct':'is-incorrect'}>{answer.is_correct===undefined?'Selected: ':'Selected · '+(answer.is_correct?'CORRECT':'INCORRECT')+' · '}{answer.selected_answer || ('Option ' + answerLetter(answer.selected_option))} · {answer.points_awarded ?? 0} / {answer.max_points ?? 4} pts</small>{answer.is_correct===false&&<small className="sa-academy-correct-answer">Correct answer: {answer.correct_answer || (answer.correct_option!==undefined?'Option '+answerLetter(answer.correct_option):'Not available in this legacy attempt')}</small>}
                 </div>
               ))}
             </div>}

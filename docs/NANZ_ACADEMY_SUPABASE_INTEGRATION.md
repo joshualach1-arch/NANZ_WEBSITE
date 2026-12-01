@@ -24,8 +24,8 @@ The Academy now uses Supabase as the authoritative source for progress and asses
 
 | Function | Current version | JWT gateway |
 |---|---:|---|
-| `nanz-recruit-academy` | 15 | Off; validates Discord OAuth session or the bot shared-secret header in code |
-| `nanz-admin-auth` | 13 | On; validates admin session and Discord binding for Senior Recruiters |
+| `nanz-recruit-academy` | 16 | Off; validates Discord OAuth session or the bot shared-secret header in code |
+| `nanz-admin-auth` | 16 | On; validates admin sessions and live Owner / Senior Recruiter Discord role membership |
 
 Both function sources are tracked in `supabase/functions/`. Their entrypoints are registered in `supabase/config.toml`.
 
@@ -95,7 +95,7 @@ The existing `nanz_discord_config.role_mapping` is currently empty, so these IDs
 
 ## Deployment status
 
-The Supabase migrations and both Edge Functions are already applied to the connected production project. The 20-task Final Examination is being prepared in the feature branch `feature/nanz-final-exam-20-point-simulation`; it is not yet merged into `main`.
+The Supabase migrations and both Edge Functions are already applied to the connected production project. The 20-task Final Examination and its detailed correct-answer snapshots are merged into `main`. The dedicated `/training/admin` Discord-gated portal is being prepared in the feature branch `feature/nanz-training-admin-discord-gate`; it is not yet merged into `main`.
 
 The final Discord role-sync step cannot be verified until the bot source or deployment repository is available and the actual role IDs are configured.
 
@@ -107,3 +107,10 @@ The `academy_overview` admin action calls a service-role-only SQL RPC to aggrega
 
 
 The Recruiter Administration overview is backed by `public.nanz_admin_recruiter_academy_overview()`, granted to `service_role` only. It returns only the profile fields required by the dashboard and calculates the trainee progress/approval KPIs in SQL.
+
+
+## Dedicated Academy Admin route
+
+A separate private Admin portal is being added at `/training/admin`. It reuses the Owner/Senior-only `academy_overview` endpoint and the existing final-exam review queue. Discord OAuth requests `identify guilds.members.read`; every Admin API request checks the live NANZ guild membership and configured role ID on the server.
+
+The live Admin function's snowflake validators were corrected in v16. The current Supabase config already contains the NANZ guild ID, but `role_mapping` is still empty. An Owner must set `owner_role_id` and `senior_recruiter_role_id` in the legacy Owner Admin panel before the new route can grant access. The redirect `https://nanz-clan.com/training/admin` must also be present in Supabase Auth's Redirect URL allowlist.

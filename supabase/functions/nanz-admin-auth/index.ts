@@ -16,10 +16,58 @@ const requestDiscordId=async(req:Request,db:ReturnType<typeof createClient>):Pro
  const id=String(identity?.identity_data?.sub||identity?.identity_data?.provider_id||identity?.identity_data?.id||identity?.id||"");
  return /^\d{15,22}$/.test(id)?id:null;
 };
-const enforceDiscordBinding=async(req:Request,db:ReturnType<typeof createClient>,account:{access_role:string;discord_user_id:string|null})=>{
- if(account.access_role!=="senior_recruiter")return true;
+const readRecruiterRoleConfig=async(db:ReturnType<typeof createClient>)=>{
+ const {data,error}=await db.from("nanz_discord_config").select("guild_id,role_mapping").eq("id",true).maybeSingle();
+ if(error)throw new Error("discord_role_config_read_failed");
+ const mapping=(data?.role_mapping&&typeof data.role_mapping==="object")?data.role_mapping as Record<string,unknown>:{};
+ const ownerRoleId=String(mapping.owner_role_id||mapping.ownerRoleId||mapping.owner_role||mapping.owner||mapping.Owner||"");
+ const seniorRoleId=String(mapping.senior_recruiter_role_id||mapping.seniorRecruiterRoleId||mapping.senior_recruiter_role||mapping.senior_recruiter||mapping["Senior Recruiter"]||"");
+ const guildId=String(data?.guild_id||"");
+ return {guildId,ownerRoleId,seniorRoleId};
+};
+
+const verifyDiscordGuildRole=async(discordId:string,providerToken:string,db:ReturnType<typeof createClient>)=>{
+ if(!providerToken)return {ok:false as const,error:"discord_oauth_token_missing",status:401};
+ const config=await readRecruiterRoleConfig(db);
+ if(!/^\d{15,22}$/.test(config.guildId)||(!/^\d{15,22}$/.test(config.ownerRoleId)&&!/^\d{15,22}$/.test(config.seniorRoleId))){
+   return {ok:false as const,error:"discord_role_configuration_missing",status:503};
+ }
+ const headers={Authorization:`Bearer ${providerToken}`,Accept:"application/json"};
+ let meResponse:Response;
+ try{
+   meResponse=await fetch("https://discord.com/api/v10/users/@me",{headers});
+ }catch{
+   return {ok:false as const,error:"discord_api_unavailable",status:502};
+ }
+ if(!meResponse.ok){
+   if(meResponse.status===401)return {ok:false as const,error:"discord_oauth_token_invalid",status:401};
+   return {ok:false as const,error:"discord_identity_verification_failed",status:502};
+ }
+ const me=await meResponse.json().catch(()=>null);
+ if(String(me?.id||"")!==discordId)return {ok:false as const,error:"discord_identity_mismatch",status:403};
+
+ let memberResponse:Response;
+ try{
+   memberResponse=await fetch(`https://discord.com/api/v10/users/@me/guilds/${config.guildId}/member`,{headers});
+ }catch{
+   return {ok:false as const,error:"discord_api_unavailable",status:502};
+ }
+ if(memberResponse.status===403)return {ok:false as const,error:"discord_guild_members_scope_required",status:403};
+ if(memberResponse.status===404)return {ok:false as const,error:"not_in_nanz_guild",status:403};
+ if(!memberResponse.ok)return {ok:false as const,error:"discord_membership_check_failed",status:502};
+ const member=await memberResponse.json().catch(()=>null);
+ const roles=Array.isArray(member?.roles)?member.roles.map((id:unknown)=>String(id)):[];
+ if(config.ownerRoleId&&roles.includes(config.ownerRoleId))return {ok:true as const,role:"owner" as const,guild_id:config.guildId};
+ if(config.seniorRoleId&&roles.includes(config.seniorRoleId))return {ok:true as const,role:"senior_recruiter" as const,guild_id:config.guildId};
+ return {ok:false as const,error:"discord_admin_role_required",status:403};
+};
+
+const enforceDiscordBinding=async(req:Request,db:ReturnType<typeof createClient>,account:{access_role:string;discord_user_id:string|null},providerToken:string)=>{
+ if(!account.discord_user_id)return true;
  const discordId=await requestDiscordId(req,db);
- return Boolean(discordId&&account.discord_user_id&&discordId===account.discord_user_id);
+ if(!discordId||discordId!==account.discord_user_id)return false;
+ const roleCheck=await verifyDiscordGuildRole(discordId,providerToken,db);
+ return roleCheck.ok&&roleCheck.role===account.access_role;
 };
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -37,6 +85,30 @@ Deno.serve(async(req)=>{
    if(insertError)return json({error:"bootstrap_failed"},500);
    return json({ok:true,username,password,notice:"Copy once. You must change it after first login."});
   }
+  if(action==="discord_admin_login"){
+   const discordId=await requestDiscordId(req,db);
+   if(!discordId)return json({error:"discord_identity_missing",detail:"Continue with Discord to authenticate your NANZ account."},401);
+   const providerToken=String(b.discord_access_token??"");
+   const roleCheck=await verifyDiscordGuildRole(discordId,providerToken,db);
+   if(!roleCheck.ok)return json({error:roleCheck.error,detail:roleCheck.error==="discord_role_configuration_missing"?"Owner and Senior Recruiter role IDs have not been configured yet. An Owner must set them in the legacy Admin settings first.":roleCheck.error==="discord_guild_members_scope_required"?"Reconnect Discord and approve the guilds.members.read permission.":"Your Discord account does not currently have an authorized NANZ role."},roleCheck.status);
+
+   const {data:account,error:accountError}=await db.rpc("nanz_admin_discord_account_get_or_create",{
+     p_discord_user_id:discordId,
+     p_access_role:roleCheck.role
+   });
+   if(accountError||!account?.id)return json({error:"discord_admin_account_create_failed"},500);
+
+   const rawToken=token();
+   const {error:sessionError}=await db.from("nanz_admin_sessions").insert({
+     account_id:account.id,
+     token_hash:await hash(rawToken),
+     expires_at:new Date(Date.now()+8*60*60*1000).toISOString()
+   });
+   if(sessionError)return json({error:"admin_session_create_failed"},500);
+   await db.from("nanz_admin_accounts").update({last_login_at:new Date().toISOString()}).eq("id",account.id);
+   return json({ok:true,token:rawToken,username:account.username,access_role:roleCheck.role,discord_user_id:discordId,expires_in:28800});
+  }
+
   if(action==="login"){
    const username=String(b.username??"").trim();const password=String(b.password??"");
    if(!username||!password)return json({error:"credentials_required"},400);
@@ -44,7 +116,7 @@ Deno.serve(async(req)=>{
    if(!a)return json({error:"invalid_credentials"},401);
    const {data:valid}=await db.rpc("nanz_admin_password_verify",{p_account_id:a.id,p_password:password});
    if(!valid)return json({error:"invalid_credentials"},401);
-   if(!(await enforceDiscordBinding(req,db,a)))return json({error:"discord_account_mismatch",detail:"Sign in with the Discord account assigned to this Senior Recruiter account."},403);
+   if(!(await enforceDiscordBinding(req,db,a,String(b.discord_access_token??""))))return json({error:"discord_role_verification_failed",detail:"Reconnect with the Discord account that currently holds the authorized Owner or Senior Recruiter role."},403);
    const raw=token();const {error}=await db.from("nanz_admin_sessions").insert({account_id:a.id,token_hash:await hash(raw),expires_at:new Date(Date.now()+8*60*60*1000).toISOString()});
    if(error)return json({error:"login_failed"},500);
    await db.from("nanz_admin_accounts").update({last_login_at:new Date().toISOString()}).eq("id",a.id);
@@ -55,11 +127,33 @@ Deno.serve(async(req)=>{
   if(!s||s.revoked_at||new Date(s.expires_at).getTime()<=Date.now())return json({error:"session_expired"},401);
   const {data:a}=await db.from("nanz_admin_accounts").select("id,username,must_change_credentials,access_role,discord_user_id").eq("id",s.account_id).maybeSingle();
   if(!a)return json({error:"account_missing"},401);
-  if(!(await enforceDiscordBinding(req,db,a)))return json({error:"discord_account_mismatch",detail:"Sign in with the Discord account assigned to this Senior Recruiter account."},403);
+  if(!(await enforceDiscordBinding(req,db,a,String(b.discord_access_token??""))))return json({error:"discord_role_verification_failed",detail:"Reconnect with the Discord account that currently holds the authorized Owner or Senior Recruiter role."},403);
   if(action==="verify"){await db.from("nanz_admin_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",s.id);return json({ok:true,username:a.username,must_change_credentials:a.must_change_credentials,access_role:a.access_role,discord_user_id:a.discord_user_id});}
   if(action==="logout"){await db.from("nanz_admin_sessions").update({revoked_at:new Date().toISOString()}).eq("id",s.id);return json({ok:true});}
-  if(a.must_change_credentials&&["create_reviewer","academy_overview","review_queue","review_decide"].includes(action)){
+  if(a.must_change_credentials&&["create_reviewer","get_recruiter_roles_config","configure_recruiter_roles","academy_overview","review_queue","review_decide"].includes(action)){
    return json({error:"credentials_setup_required"},403);
+  }
+
+  if(action==="get_recruiter_roles_config"){
+   if(a.access_role!=="owner")return json({error:"owner_required"},403);
+   const config=await readRecruiterRoleConfig(db);
+   return json({ok:true,guild_id:config.guildId,owner_role_id:config.ownerRoleId,senior_recruiter_role_id:config.seniorRoleId});
+  }
+
+  if(action==="configure_recruiter_roles"){
+   if(a.access_role!=="owner")return json({error:"owner_required"},403);
+   const ownerRoleId=String(b.owner_role_id??"").trim();
+   const seniorRoleId=String(b.senior_recruiter_role_id??"").trim();
+   if(!/^\d{15,22}$/.test(ownerRoleId)||!/^\d{15,22}$/.test(seniorRoleId)||ownerRoleId===seniorRoleId){
+     return json({error:"invalid_discord_role_ids"},400);
+   }
+   const {data:current,error:configReadError}=await db.from("nanz_discord_config").select("role_mapping").eq("id",true).maybeSingle();
+   if(configReadError||!current)return json({error:"discord_config_missing"},500);
+   const mapping=(current.role_mapping&&typeof current.role_mapping==="object")?current.role_mapping:{};
+   const nextMapping={...mapping,owner_role_id:ownerRoleId,senior_recruiter_role_id:seniorRoleId};
+   const {error:updateError}=await db.from("nanz_discord_config").update({role_mapping:nextMapping,updated_at:new Date().toISOString()}).eq("id",true);
+   if(updateError)return json({error:"discord_role_config_save_failed"},500);
+   return json({ok:true,owner_role_id:ownerRoleId,senior_recruiter_role_id:seniorRoleId});
   }
 
   if(action==="create_reviewer"){
