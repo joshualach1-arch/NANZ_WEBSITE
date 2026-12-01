@@ -45,3 +45,11 @@ entrypoint = "./functions/vault-image/index.ts"
 [functions.nanz-identity]
 verify_jwt = false
 entrypoint = "./functions/nanz-identity/index.ts"
+
+[functions.nanz-recruit-academy]
+verify_jwt = false
+entrypoint = "./functions/nanz-recruit-academy/index.ts"
+
+[functions.nanz-admin-auth]
+verify_jwt = true
+entrypoint = "./functions/nanz-admin-auth/index.ts"
