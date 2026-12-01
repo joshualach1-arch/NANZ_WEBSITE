@@ -281,3 +281,38 @@
 .na-intro-faq>div:not(.na-kicker){padding:14px;border:1px solid rgba(255,255,255,.075);border-radius:12px;background:rgba(255,255,255,.02)}
 @media(max-width:850px){.na-intro-purpose{grid-template-columns:1fr}.na-intro-faq{grid-template-columns:1fr}.na-outcome-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.na-intro-panel{padding:23px 20px}.na-outcome-grid,.na-process-grid{grid-template-columns:1fr}.na-section-heading{align-items:flex-start;flex-direction:column}.na-intro-purpose article{padding:14px}}
+
+
+/* Premium Academy career progression cards */
+.na-career-steps-premium{max-width:100%;gap:0;margin-top:27px}
+.na-career-steps-premium article{min-height:112px;gap:22px;padding:20px 24px;border-radius:17px;background:linear-gradient(110deg,rgba(17,25,38,.96),rgba(12,17,26,.96));border-color:rgba(255,255,255,.105);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.na-career-steps-premium article>span.na-career-step-icon{width:72px;height:72px;flex:0 0 72px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(145deg,rgba(58,145,255,.22),rgba(25,58,99,.48));border:1px solid rgba(103,185,255,.2);color:#72caff}
+.na-career-step-icon svg{width:34px;height:34px;stroke-width:1.9}
+.na-career-steps-premium article div{gap:7px}
+.na-career-steps-premium article b{font-size:19px;letter-spacing:-.35px}
+.na-career-steps-premium article small{max-width:760px;font-size:12px;line-height:1.65;color:#a1afc2}
+.na-career-steps-premium article em{margin-left:auto;padding:8px 12px;border-radius:999px;background:rgba(10,132,255,.12);color:#72caff;font-size:9px;letter-spacing:1px}
+.na-career-steps-premium .na-career-step-recruiter .na-career-step-icon{background:linear-gradient(145deg,rgba(35,196,137,.2),rgba(16,75,64,.45));border-color:rgba(65,218,165,.2);color:#55d7aa}
+.na-career-steps-premium .na-career-step-recruiter em{background:rgba(35,196,137,.1);color:#55d7aa}
+.na-career-steps-premium .na-career-step-senior .na-career-step-icon{background:linear-gradient(145deg,rgba(151,117,255,.2),rgba(64,48,110,.48));border-color:rgba(171,145,255,.2);color:#b69cff}
+.na-career-steps-premium .na-career-step-senior em{background:rgba(151,117,255,.12);color:#b69cff}
+.na-career-steps-premium .na-career-line{height:28px;padding-left:52px;color:#7895b4}
+.na-career-steps-premium .na-career-line svg{width:20px;height:20px;stroke-width:2.4}
+.na-career-cta{width:100%;min-height:88px;margin-top:24px;padding:17px 27px;display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;border:1px solid rgba(117,199,255,.45);border-radius:16px;background:linear-gradient(105deg,#087cff 0%,#159fe9 55%,#35b8ee 100%);color:#fff;box-shadow:0 12px 32px rgba(0,123,255,.2),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .2s ease,filter .2s ease,box-shadow .2s ease}
+.na-career-cta:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 17px 38px rgba(0,123,255,.28),inset 0 1px 0 rgba(255,255,255,.25)}
+.na-career-cta>span{display:flex;flex-direction:column;gap:6px}
+.na-career-cta b{font-size:18px;font-weight:850;letter-spacing:-.2px}
+.na-career-cta small{font-size:12px;font-weight:550;color:rgba(255,255,255,.86)}
+.na-career-cta>svg{width:26px;height:26px;flex:none;transition:transform .2s ease}
+.na-career-cta:hover>svg{transform:translateX(5px)}
+@media(max-width:700px){
+ .na-career-steps-premium article{align-items:flex-start;flex-wrap:wrap;gap:13px;padding:17px}
+ .na-career-steps-premium article>span.na-career-step-icon{width:58px;height:58px;flex-basis:58px;border-radius:16px}
+ .na-career-steps-premium .na-career-step-icon svg{width:28px;height:28px}
+ .na-career-steps-premium article>div{flex:1 1 calc(100% - 75px)}
+ .na-career-steps-premium article em{margin-left:71px}
+ .na-career-steps-premium .na-career-line{padding-left:34px}
+ .na-career-cta{min-height:78px;padding:15px 18px}
+ .na-career-cta b{font-size:16px}
+ .na-career-cta small{font-size:10px}
+}
