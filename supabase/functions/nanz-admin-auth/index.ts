@@ -94,7 +94,7 @@ Deno.serve(async(req)=>{
    for(const review of rows||[]){
      const [{data:profile},{data:exam}]=await Promise.all([
        db.from("nanz_recruiter_profiles").select("discord_user_id,discord_username,status").eq("id",review.recruiter_id).maybeSingle(),
-       db.from("nanz_recruiter_exam_attempts").select("score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,answers").eq("id",review.exam_attempt_id).maybeSingle()
+       db.from("nanz_recruiter_exam_attempts").select("score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,answers,score_points,max_score_points,required_score_points,knowledge_points,simulation_points").eq("id",review.exam_attempt_id).maybeSingle()
      ]);
      if(profile&&exam)items.push({...review,profile,exam});
    }
