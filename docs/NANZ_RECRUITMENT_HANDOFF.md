@@ -1,15 +1,19 @@
-# NANZ Recruitment — handoff status
+# NANZ Recruitment — handoff
 
-The branch currently contains planning/status documentation only. The bot, website component, migration and Edge Function source are delivered as a separate release ZIP and are not yet committed to this repository.
+The feature branch and draft PR contain the website academy route and UI. The SQL migration and Edge Function have been deployed by the owner according to their latest update, but their exact source files are not yet tracked in this repository. The complete standalone bot source remains in the separately supplied ZIP and has not yet been committed under bots/nanz-recruit.
 
-Do not merge this documentation branch as if it were the completed feature. Review and integrate the release source, run build/type checks, apply the migration, configure Supabase secrets and deploy the Edge Function, then run Discord permission tests before production use.
+## Owner tasks remaining
+- Create Discord roles Recruiter Trainee, Recruiter and Senior Recruiter.
+- Configure Discord OAuth and redirect URL https://nanz-clan.com/training.
+- Deploy the website from the approved branch after source review.
+- Install the standalone NANZ RECRUIT bot and configure its own token and role IDs.
+- Test role permissions, tickets, staff applications, escalation, training and promotion.
 
-The release ZIP contains:
-- `bot/`: standalone NANZ RECRUIT implementation and `.env.example`
-- `supabase/migrations/`: additive recruitment academy schema
-- `supabase/functions/nanz-recruit-academy/`: Discord identity-bound academy API
-- `website/src/components/`: academy UI styled to match NANZ's dark blue/cyan design
-- `website/src/main.tsx`: route example for `/training`
-- `docs/NANZ_RECRUITMENT_DEPLOYMENT.md`: installation and deployment sequence
+## Before the draft PR can be marked ready
+- Add exact deployed SQL migration and Edge Function source to GitHub.
+- Commit full bot source, preserving the existing legacy ticket behavior.
+- Run website typecheck, lint and production build.
+- Verify the academy login identity against a real enrolled trainee.
+- Test every role using dedicated test accounts.
 
-No live website, Discord server, or Supabase project has been modified by this handoff.
+Do not rerun the already-applied migration or redeploy the already-deployed Edge Function just to satisfy source control. The draft PR is not a production-ready release.
