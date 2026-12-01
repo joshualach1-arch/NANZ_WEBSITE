@@ -31,6 +31,8 @@ type ReviewItem = {
     answers?: {
       knowledge?: { question_index:number; display_index:number; question?:string; choices?:string[]; selected_option:number; selected_answer?:string; points_awarded?:number; max_points?:number }[];
       simulation?: { step_id:string; display_index:number; stage?:string; prompt?:string; incoming?:string; options?:string[]; selected_option:number; selected_label?:string; selected_message?:string; applicant_reply?:string; points_awarded?:number; max_points?:number }[];
+      ticket_handling_assessment?: 'meets_owner_standard'|'coaching_needed';
+      ticket_handling_note?: string;
     };
   };
 };
@@ -164,6 +166,7 @@ export function RecruiterReviewAdmin({
                 </div>
               ))}
             </div>}
+            {item.exam.answers?.ticket_handling_assessment && <div className={'sa-academy-owner-assessment '+(item.exam.answers.ticket_handling_assessment==='meets_owner_standard'?'approved':'coaching')}><b>SIMULATED OWNER ASSESSMENT · {item.exam.answers.ticket_handling_assessment==='meets_owner_standard'?'HANDOVER APPROVED':'COACHING REQUIRED'}</b><small>{item.exam.answers.ticket_handling_note}</small></div>}
             {simulationAnswers.length > 0 && <div className="sa-academy-simulation-record">
               <b className="sa-academy-answer-section">LIVE TICKET SIMULATION</b>
               {simulationAnswers.map((answer) => (
