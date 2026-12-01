@@ -29,3 +29,6 @@ Only Owner and Senior Recruiter admin accounts can call `academy_overview`. The 
 ## Important data distinction
 
 Module completion in this overview means the saved module assessment has passed. Lesson reading/checkpoint state is still local in the current Academy frontend and is not represented as a durable Supabase field. The dashboard does not invent a persistent lesson completion percentage for it.
+
+
+The overview loads its dashboard payload through the server-only `public.nanz_admin_recruiter_academy_overview()` RPC. The RPC is granted to `service_role` only; the Edge Function checks the staff session and Owner/Senior role before invoking it.
