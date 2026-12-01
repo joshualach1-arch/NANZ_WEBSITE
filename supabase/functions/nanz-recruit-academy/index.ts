@@ -267,7 +267,7 @@ Deno.serve(async req=>{
      .select("module_slug,score_percent,passed,correct_count,total_questions,attempted_at").eq("recruiter_id",profile.id).order("attempted_at",{ascending:false});
    if(attemptErr)return json({error:"module_history_load_failed"},500);
    const {data:exams,error:examErr}=await admin.from("nanz_recruiter_exam_attempts")
-     .select("id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,voided_at,voided_by,voided_reason,score_points,max_score_points,required_score_points,knowledge_points,simulation_points")
+     .select("id,score_percent,passed,attempt_number,correct_count,total_questions,submitted_at,voided_at,voided_by,voided_reason,score_points,max_score_points,required_score_points,knowledge_points,simulation_points,answers")
      .eq("recruiter_id",profile.id).order("attempt_number");
    if(examErr)return json({error:"exam_history_load_failed"},500);
    const {data:reviews}=await admin.from("nanz_recruiter_exam_reviews")
@@ -290,7 +290,9 @@ Deno.serve(async req=>{
      const until=new Date(lastExam.submitted_at).getTime()+10*60*1000;
      if(until>Date.now())finalRetryAfter=new Date(until).toISOString();
    }
-   return json({profile:{status:profile.status,discord_username:profile.discord_username},modules:mods,attempts:attempts||[],exams:exams||[],reviews:reviews||[],retry_after:retryAfter,final_retry_after:finalRetryAfter,final_max_score_points:100,final_required_score_points:85,final_knowledge_questions:15,final_simulation_decisions:5,max_exam_attempts:3});
+   const latestActiveExam=(exams||[]).filter(attempt=>!attempt.voided_at).slice(-1)[0];
+   const latestExamBreakdown=latestActiveExam?.answers??null;
+   return json({profile:{status:profile.status,discord_username:profile.discord_username},modules:mods,attempts:attempts||[],exams:exams||[],reviews:reviews||[],latest_exam_breakdown:latestExamBreakdown,retry_after:retryAfter,final_retry_after:finalRetryAfter,final_max_score_points:100,final_required_score_points:85,final_knowledge_questions:15,final_simulation_decisions:5,max_exam_attempts:3});
  }
  if(action==="module_submit"){
    if(profile.status!=="trainee")return json({error:"training_not_available_for_current_status"},409);
@@ -392,7 +394,7 @@ Deno.serve(async req=>{
      const selected=Number(answers[displayIndex]);
      const question=finalQuestions[questionIndex];
      if(selected===question.c)knowledgeCorrect++;
-     return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected]};
+     return {question_index:questionIndex,display_index:displayIndex,question:question.q,choices:question.a,selected_option:selected,selected_answer:question.a[selected],points_awarded:selected===question.c?4:0,max_points:4};
    });
 
    let simulationPoints=0;
@@ -410,7 +412,9 @@ Deno.serve(async req=>{
        selected_option:selected,
        selected_label:option.label,
        selected_message:option.message,
-       applicant_reply:option.applicantReply
+       applicant_reply:option.applicantReply,
+       points_awarded:option.points,
+       max_points:8
      };
    });
 
@@ -425,7 +429,7 @@ Deno.serve(async req=>{
      p_max_score_points:100,
      p_required_score_points:85,
      p_total_questions:20,
-     p_answers:{knowledge:knowledgeItems,simulation:simulationItems}
+     p_answers:{knowledge:knowledgeItems,simulation:simulationItems,ticket_handling_assessment:simulationPoints>=32?"meets_owner_standard":"coaching_needed",ticket_handling_note:simulationPoints>=32?"The simulated Owner assessment confirms that the handover meets the standard.":"The simulated Owner recommends further coaching on evidence handling, communication or escalation."}
    });
    if(saveError){
      const message=String(saveError.message||"");
@@ -433,7 +437,7 @@ Deno.serve(async req=>{
      const reason=allowed.find(code=>message.includes(code));
      return json({error:reason||"save_failed"},reason==="retry_locked"?429:reason?409:500);
    }
-   return json({...saved,ticket_handling_assessment:simulationPoints>=32?"meets_owner_standard":"coaching_needed",ticket_handling_note:simulationPoints>=32?"The simulated Owner assessment confirms that your evidence handling, communication and handover meet the standard.":"The simulated Owner requests further coaching on evidence handling, communication or escalation before this workflow is considered ready."});
+   return json({...saved,knowledge_breakdown:knowledgeItems,simulation_breakdown:simulationItems,ticket_handling_assessment:simulationPoints>=32?"meets_owner_standard":"coaching_needed",ticket_handling_note:simulationPoints>=32?"The simulated Owner assessment confirms that your evidence handling, communication and handover meet the standard.":"The simulated Owner requests further coaching on evidence handling, communication or escalation before this workflow is considered ready."});
  }
  return json({error:"unknown_action"},400);
 });
