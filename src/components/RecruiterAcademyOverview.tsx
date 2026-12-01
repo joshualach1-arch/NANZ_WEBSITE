@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Award, BookOpen, CheckCircle2, ChevronDown, Clock3, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
+import { Activity, Award, BookOpen, CheckCircle2, ChevronDown, Clock3, RefreshCw, Search, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 
 type AuthRequest = (action: string, payload?: Record<string, string>) => Promise<any>;
 
@@ -10,7 +10,7 @@ type ModuleAttempt = {
   correct_count: number | null;
   total_questions: number | null;
   attempted_at: string;
-  answers?: unknown;
+  answers?: { items?: { question_index:number; question?:string; selected_answer?:string; selected_option:number }[] };
 };
 
 type ExamAnswerRecord = {
@@ -142,7 +142,7 @@ const statusClass = (status: string) => (({
 } as Record<string, string>)[status] || 'neutral');
 
 function MetricCard({ icon: Icon, label, value, detail }: {
-  icon: typeof Users;
+  icon: LucideIcon;
   label: string;
   value: number;
   detail: string;
@@ -304,11 +304,23 @@ export function RecruiterAcademyOverview({
                               {module.attempts.length > 0 && <details className="na-admin-module-history">
                                 <summary>View attempt history ({module.attempts.length})</summary>
                                 {module.attempts.map((attempt) => (
-                                  <div className="na-admin-module-attempt-row" key={attempt.id}>
-                                    <span>{formatDate(attempt.attempted_at)}</span>
-                                    <b>{Number(attempt.score_percent).toFixed(0)}%</b>
-                                    <em className={attempt.passed ? 'passed' : 'failed'}>{attempt.passed ? 'PASSED' : 'FAILED'}</em>
-                                    <small>{attempt.correct_count ?? '—'}/{attempt.total_questions ?? '—'} correct</small>
+                                  <div className="na-admin-module-attempt-detail" key={attempt.id}>
+                                    <div className="na-admin-module-attempt-row">
+                                      <span>{formatDate(attempt.attempted_at)}</span>
+                                      <b>{Number(attempt.score_percent).toFixed(0)}%</b>
+                                      <em className={attempt.passed ? 'passed' : 'failed'}>{attempt.passed ? 'PASSED' : 'FAILED'}</em>
+                                      <small>{attempt.correct_count ?? '—'}/{attempt.total_questions ?? '—'} correct</small>
+                                    </div>
+                                    {attempt.answers?.items && <details className="na-admin-module-answer-details">
+                                      <summary>View selected answers</summary>
+                                      {attempt.answers.items.map((answer) => (
+                                        <div key={answer.question_index}>
+                                          <b>Q{answer.question_index+1}</b>
+                                          <span>{answer.question || 'Question'}</span>
+                                          <small>{answer.selected_answer || ('Option '+String.fromCharCode(65+answer.selected_option))}</small>
+                                        </div>
+                                      ))}
+                                    </details>}
                                   </div>
                                 ))}
                               </details>}
