@@ -1,23 +1,31 @@
 # NANZ Recruitment Academy — branch status
 
-This branch is currently a documentation and audit handoff only. It does NOT yet contain the complete website feature, production bot source, deployable SQL migration, or deployable Edge Function. Do not approve or merge it as a completed recruitment implementation.
+## Owner-confirmed deployment state (2026-12-01)
+The owner confirms that the recruitment SQL migration has already been executed in Supabase, the NANZ_RECRUIT_BOT_SECRET is configured, and the nanz-recruit-academy Edge Function is deployed. The website OAuth setup, website deployment, standalone bot installation and Discord permission tests remain owner tasks.
 
-## Confirmed intended policy
-- Verified members may apply for Recruiter Trainee.
+This status is based on the owner's latest confirmation; the current branch commit does not independently verify those live changes.
+
+## Included in this branch
+- Website /training route.
+- Discord OAuth sign-in using the existing Supabase client.
+- Recruiter Academy dashboard and module/final exam interface.
+- Dark navy / blue NANZ styling.
+- The intended authority model documented below.
+
+## Required authority model
+- Verified members may submit a staff application.
 - Only Owner and Senior Recruiter can review staff applications; acceptance grants Recruiter Trainee only.
-- Trainees may claim tickets as Trainee and submit written recommendations, but cannot accept/reject, promote, or assign any staff role.
+- Trainees may claim tickets as Trainee and submit recommendations, but cannot accept/reject, promote, or assign any staff role.
 - Recruiter, Senior Recruiter and Owner can make final application decisions.
 - Senior Recruiter may accept new staff applications into Trainee only.
 - Only Owner may promote Trainee to Recruiter, appoint Senior Recruiter, or appoint Owner.
 - Owner escalation sends a private DM.
-- Four training modules have an 80% pass threshold; final exam requires 85%; Owner approval is required for promotion.
-- Academy identity should use Discord OAuth; no separate shared password.
+- Four modules use an 80% pass threshold; final exam requires 85%; passing requires explicit Owner approval for promotion.
 
-## Live Supabase audit
-See `NANZ_RECRUITMENT_SUPABASE_AUDIT.md` for the connected project's migration history, deployed Edge Functions, existing secret names and confirmation that recruitment tables/function are not deployed.
+## Not yet included / not ready to merge
+- Exact SQL migration source and deployed Edge Function source are not committed in this repository yet.
+- Complete standalone NANZ RECRUIT bot source is not committed under bots/nanz-recruit yet. The local release ZIP is separate.
+- Existing legacy ticket workflow still needs a verified merge with the new role and academy integration.
+- Website typecheck, lint, production build and live Discord OAuth testing have not been completed.
 
-## Release archive
-The local release archive is a prototype/integration source package, not a production-ready integrated release. It still needs legacy ticket workflow preservation, authorization hardening, website integration against the actual NANZ app, build/tests, and review of OAuth identity mapping. Do not replace the live bot with it.
-
-## Deployment state
-No live Supabase migration, Edge Function deployment, Discord bot deployment, or website deployment has been performed. The live Supabase audit was read-only. Merge only after all implementation files are committed and tested.
+This PR remains a draft until these source and test gaps are closed.
