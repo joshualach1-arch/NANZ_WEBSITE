@@ -14,9 +14,10 @@ export function StaffAdmin() {
   const [passkey, setPasskey] = useState<string>(() => sessionStorage.getItem('nanz_admin_token') ?? '');
   const [verified, setVerified] = useState<boolean>(false);
   const [accessRole, setAccessRole] = useState<'owner' | 'senior_recruiter'>(() => sessionStorage.getItem('nanz_admin_role') === 'senior_recruiter' ? 'senior_recruiter' : 'owner');
-  const applyAccessRole = (role: 'owner' | 'senior_recruiter') => {
+  const applyAccessRole = (role: 'owner' | 'senior_recruiter', active = true) => {
     setAccessRole(role);
-    sessionStorage.setItem('nanz_admin_role', role);
+    if (active) sessionStorage.setItem('nanz_admin_role', role);
+    else sessionStorage.removeItem('nanz_admin_role');
     window.dispatchEvent(new Event('nanz-admin-role-change'));
   };
   const [status, setStatus] = useState<StaffAction>({ ok: null, err: null });
@@ -84,13 +85,13 @@ export function StaffAdmin() {
     const token=sessionStorage.getItem('nanz_admin_token')??'';
     if(!token)return;
     void authRequest('verify',{token}).then(data=>{
-      setPasskey(token);setUsername(data.username);setMustChange(Boolean(data.must_change_credentials));applyAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');
+      setPasskey(token);setUsername(data.username);setMustChange(Boolean(data.must_change_credentials));applyAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner',!data.must_change_credentials);
       if(!data.must_change_credentials)setVerified(true);
     }).catch(()=>{sessionStorage.removeItem('nanz_admin_token');sessionStorage.removeItem('nanz_admin_role');setPasskey('');setAccessRole('owner');window.dispatchEvent(new Event('nanz-admin-role-change'));});
   },[]);
   const login=async()=>{
     setAuthBusy(true);setStatus({ok:null,err:null});
-    try{const data=await authRequest('login',{username:username.trim(),password});sessionStorage.setItem('nanz_admin_token',data.token);setPasskey(data.token);setMustChange(Boolean(data.must_change_credentials));applyAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');setPassword('');setVerified(!data.must_change_credentials);}
+    try{const data=await authRequest('login',{username:username.trim(),password});sessionStorage.setItem('nanz_admin_token',data.token);setPasskey(data.token);setMustChange(Boolean(data.must_change_credentials));applyAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner',!data.must_change_credentials);setPassword('');setVerified(!data.must_change_credentials);}
     catch(e){setStatus({ok:null,err:e instanceof Error?e.message:'Login failed'});}finally{setAuthBusy(false);}
   };
   const bootstrap=async()=>{
@@ -101,7 +102,7 @@ export function StaffAdmin() {
   const saveCredentials=async()=>{
     if(password!==confirmPassword){setStatus({ok:null,err:'Passwords do not match.'});return;}
     setAuthBusy(true);
-    try{await authRequest('complete_setup',{token:passkey,username:username.trim(),password,confirm_password:confirmPassword});setMustChange(false);setVerified(true);setPassword('');setConfirmPassword('');setStatus({ok:'Your new admin credentials are active.',err:null});}
+    try{await authRequest('complete_setup',{token:passkey,username:username.trim(),password,confirm_password:confirmPassword});applyAccessRole(accessRole,true);setMustChange(false);setVerified(true);setPassword('');setConfirmPassword('');setStatus({ok:'Your new admin credentials are active.',err:null});}
     catch(e){setStatus({ok:null,err:e instanceof Error?e.message:'Credential update failed'});}finally{setAuthBusy(false);}
   };
   const logout=async()=>{
