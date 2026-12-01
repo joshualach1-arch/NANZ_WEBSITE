@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ArrowDown, ArrowRight, Award, BookOpen, CheckCircle2, GraduationCap, ShieldCheck, Target, Users, ClipboardCheck, LogIn, LogOut, LoaderCircle } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, BookOpen, CheckCircle2, GraduationCap, ShieldCheck, Target, Users, ClipboardCheck, LogIn, LogOut, LoaderCircle, LockKeyhole } from 'lucide-react';
 import './recruiter-academy.css';
 
 const modules = [
