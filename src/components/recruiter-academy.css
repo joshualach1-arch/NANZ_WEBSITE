@@ -797,3 +797,71 @@
   .na-sim-owner-head { align-items: flex-start; flex-wrap: wrap; }
   .na-sim-owner-status { margin-left: 49px; }
 }
+
+
+/* Final exam evidence audit — prevent collapsed, letter-by-letter answer buttons */
+.na-final-exam-remastered .na-evidence-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.na-final-exam-remastered .na-evidence-file-head,
+.na-final-exam-remastered .na-evidence-card > h4,
+.na-final-exam-remastered .na-evidence-card > p,
+.na-final-exam-remastered .na-evidence-card > .na-evidence-source,
+.na-final-exam-remastered .na-evidence-choice-list {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.na-final-exam-remastered .na-evidence-choice-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: stretch;
+  gap: 8px;
+}
+.na-final-exam-remastered .na-evidence-choice-list button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 18px;
+  align-items: center;
+  justify-items: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  text-align: left;
+}
+.na-final-exam-remastered .na-evidence-choice-list button > span {
+  grid-column: 1;
+  grid-row: 1;
+}
+.na-final-exam-remastered .na-evidence-choice-list button > b {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex: initial;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  writing-mode: horizontal-tb;
+  line-height: 1.5;
+}
+.na-final-exam-remastered .na-evidence-choice-list button > svg {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+@media (max-width: 1100px) {
+  .na-final-exam-remastered .na-evidence-board-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
