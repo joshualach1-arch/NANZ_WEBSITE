@@ -21,7 +21,7 @@ export default function RecruiterAcademy(){
  const completed=MODULE_ORDER.filter(passed).length;
  const signIn=()=>supabase.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+'/training'}});
  const submitModule=async()=>{B(true);try{R(await call({action:'module_submit',module_slug:module.slug,answers}));await refresh()}catch(e:any){E(e.message)}finally{B(false)}};
- const startExam=async()=>{B(true);try{X(await call({action:'final_questions}));EA({});R(null)}catch(e:any){E(e.message)}finally{B(false)}};
+ const startExam=async()=>{B(true);try{X(await call({action:'final_questions'));EA({});R(null)}catch(e:any){E(e.message)}finally{B(false)}};
  const submitExam=async()=>{B(true);try{R(await call({action:'final_submit',session_id:exam.session_id,answers:examAnswers}));await refresh()}catch(e:any){E(e.message)}finally{B(false)}};
  const identity=useMemo(()=>{
   const meta=session?.user?.user_metadata||{},profile=data?.profile||{};
