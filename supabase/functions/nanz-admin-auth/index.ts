@@ -28,7 +28,7 @@ const readRecruiterRoleConfig=async(db:ReturnType<typeof createClient>)=>{
 
 const verifyDiscordGuildRole=async(discordId:string,db:ReturnType<typeof createClient>)=>{
  const config=await readRecruiterRoleConfig(db);
- if(!/^\\d{15,22}$/.test(config.guildId)||(!/^\\d{15,22}$/.test(config.ownerRoleId)&&!/^\\d{15,22}$/.test(config.seniorRoleId))){
+ if(!/^\d{15,22}$/.test(config.guildId)||(!/^\d{15,22}$/.test(config.ownerRoleId)&&!/^\d{15,22}$/.test(config.seniorRoleId))){
    return {ok:false as const,error:"discord_role_configuration_missing",status:503};
  }
  const botToken=Deno.env.get("NANZ_DISCORD_BOT_TOKEN")??"";
