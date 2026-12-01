@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Award, Bell, Check, Flag, KeyRound, Save, Swords, Trash2, Trophy } from 'lucide-react';
 import { PlayerConnectionsSection } from '@/components/PlayerConnections';
+import { RecruiterReviewAdmin } from '@/components/RecruiterReviewAdmin';
 import { NanzIdentityAdmin } from '@/components/NanzIdentityAdmin';
 
 type StaffAction = { ok: string | null; err: string | null };
@@ -12,6 +13,7 @@ const missionTypes = ['daily_points', 'streak', 'total_points', 'rank_improvemen
 export function StaffAdmin() {
   const [passkey, setPasskey] = useState<string>(() => sessionStorage.getItem('nanz_admin_token') ?? '');
   const [verified, setVerified] = useState<boolean>(false);
+  const [accessRole, setAccessRole] = useState<'owner' | 'senior_recruiter'>('owner');
   const [status, setStatus] = useState<StaffAction>({ ok: null, err: null });
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -50,22 +52,40 @@ export function StaffAdmin() {
   useEffect(() => { void loadLists(); }, []);
 
   const authRequest = async (action:string,payload:Record<string,string>={}) => {
-    const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/nanz-admin-auth`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`},body:JSON.stringify({action,...payload})});
+    const { data: sessionData } = await supabase.auth.getSession();
+    const bearer = sessionData.session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY;
+    const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/nanz-admin-auth`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        Authorization:`Bearer ${bearer}`,
+        apikey:import.meta.env.VITE_SUPABASE_ANON_KEY
+      },
+      body:JSON.stringify({action,...payload})
+    });
     const data=await res.json().catch(()=>null);
-    if(!res.ok||data?.error)throw new Error(String(data?.error??`Request failed (${res.status})`));
+    if(!res.ok||data?.error)throw new Error(String(data?.detail??data?.error??`Request failed (${res.status})`));
     return data;
+  };
+  const signInWithDiscord=async()=>{
+    setStatus({ok:null,err:null});
+    const {error}=await supabase.auth.signInWithOAuth({
+      provider:'discord',
+      options:{redirectTo:window.location.href}
+    });
+    if(error)setStatus({ok:null,err:error.message});
   };
   useEffect(()=>{
     const token=sessionStorage.getItem('nanz_admin_token')??'';
     if(!token)return;
     void authRequest('verify',{token}).then(data=>{
-      setPasskey(token);setUsername(data.username);setMustChange(Boolean(data.must_change_credentials));
+      setPasskey(token);setUsername(data.username);setMustChange(Boolean(data.must_change_credentials));setAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');
       if(!data.must_change_credentials)setVerified(true);
     }).catch(()=>{sessionStorage.removeItem('nanz_admin_token');setPasskey('');});
   },[]);
   const login=async()=>{
     setAuthBusy(true);setStatus({ok:null,err:null});
-    try{const data=await authRequest('login',{username:username.trim(),password});sessionStorage.setItem('nanz_admin_token',data.token);setPasskey(data.token);setMustChange(Boolean(data.must_change_credentials));setPassword('');setVerified(!data.must_change_credentials);}
+    try{const data=await authRequest('login',{username:username.trim(),password});sessionStorage.setItem('nanz_admin_token',data.token);setPasskey(data.token);setMustChange(Boolean(data.must_change_credentials));setAccessRole(data.access_role==='senior_recruiter'?'senior_recruiter':'owner');setPassword('');setVerified(!data.must_change_credentials);}
     catch(e){setStatus({ok:null,err:e instanceof Error?e.message:'Login failed'});}finally{setAuthBusy(false);}
   };
   const bootstrap=async()=>{
@@ -81,7 +101,7 @@ export function StaffAdmin() {
   };
   const logout=async()=>{
     try{await authRequest('logout',{token:passkey});}catch{}
-    sessionStorage.removeItem('nanz_admin_token');setPasskey('');setVerified(false);setMustChange(false);setPassword('');setConfirmPassword('');
+    sessionStorage.removeItem('nanz_admin_token');setPasskey('');setVerified(false);setMustChange(false);setAccessRole('owner');setPassword('');setConfirmPassword('');
   };
 
   const run = async (label: string, fn: () => PromiseLike<unknown>) => {
@@ -99,21 +119,24 @@ export function StaffAdmin() {
 
   if (!verified) {
     if(mustChange)return <div className="glass-card sa-gate sa-auth-card"><div className="card-header"><div><span className="card-label">FIRST LOGIN · REQUIRED</span><h3>Secure your admin account</h3></div><KeyRound size={22}/></div><p className="sa-note">Choose your permanent username and password before entering the NANZ dashboard.</p><div className="sa-auth-fields"><label>New username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label>New password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/></label><label>Confirm password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password"/></label><small>At least 14 characters, including uppercase, lowercase, a number and a symbol.</small><button className="btn-primary" onClick={()=>void saveCredentials()} disabled={authBusy}>{authBusy?'Saving…':'Save new credentials'}</button></div>{status.err&&<small className="form-error">{status.err}</small>}</div>;
-    return <div className="glass-card sa-gate sa-auth-card"><div className="card-header"><div><span className="card-label">NANZ · PRIVATE STAFF AREA</span><h3>Admin Login</h3></div><KeyRound size={22}/></div><p className="sa-note">Sign in to access the private NANZ management dashboard.</p><div className="sa-auth-fields"><label>Username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" placeholder="Admin username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" placeholder="Admin password" onKeyDown={e=>{if(e.key==='Enter')void login();}}/></label><button className="btn-primary" onClick={()=>void login()} disabled={authBusy}>{authBusy?'Signing in…':'Sign in to dashboard'}</button></div>{status.err&&<small className="form-error">{status.err}</small>}{bootstrapCredentials&&<div className="sa-bootstrap-result"><b>One-time credentials — copy and store safely</b><p>Username: <code>{bootstrapCredentials.username}</code></p><p>Password: <code>{bootstrapCredentials.password}</code></p><small>This password is displayed only once.</small></div>}<details className="sa-bootstrap"><summary>First-time owner setup</summary><p>Enter the one-time bootstrap secret configured in Supabase Edge Function Secrets. The initial password will be generated once and must be changed after login.</p><input type="password" value={bootstrapSecret} onChange={e=>setBootstrapSecret(e.target.value)} placeholder="Bootstrap secret"/><button className="btn-pill active" onClick={()=>void bootstrap()} disabled={authBusy}>Create initial admin account</button></details></div>;
+    return <div className="glass-card sa-gate sa-auth-card"><div className="card-header"><div><span className="card-label">NANZ · PRIVATE STAFF AREA</span><h3>Admin Login</h3></div><KeyRound size={22}/></div><p className="sa-note">Sign in to access the private NANZ management dashboard.</p><div className="sa-auth-fields"><label>Username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" placeholder="Admin username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" placeholder="Admin password" onKeyDown={e=>{if(e.key==='Enter')void login();}}/></label><button className="btn-primary" onClick={()=>void login()} disabled={authBusy}>{authBusy?'Signing in…':'Sign in to dashboard'}</button><button className="btn-pill" onClick={()=>void signInWithDiscord()} disabled={authBusy}>Continue with Discord (Senior Recruiters)</button></div>{status.err&&<small className="form-error">{status.err}</small>}{bootstrapCredentials&&<div className="sa-bootstrap-result"><b>One-time credentials — copy and store safely</b><p>Username: <code>{bootstrapCredentials.username}</code></p><p>Password: <code>{bootstrapCredentials.password}</code></p><small>This password is displayed only once.</small></div>}<details className="sa-bootstrap"><summary>First-time owner setup</summary><p>Enter the one-time bootstrap secret configured in Supabase Edge Function Secrets. The initial password will be generated once and must be changed after login.</p><input type="password" value={bootstrapSecret} onChange={e=>setBootstrapSecret(e.target.value)} placeholder="Bootstrap secret"/><button className="btn-pill active" onClick={()=>void bootstrap()} disabled={authBusy}>Create initial admin account</button></details></div>;
   }
 
   return <div className="glass-card sa-panel">
-    <div className="card-header"><div><span className="card-label">Staff management</span><h3>Management Controls</h3><small>Signed in as {username}</small></div><button className="btn-pill" onClick={() => void logout()}>Sign out</button></div>
+    <div className="card-header"><div><span className="card-label">Staff management</span><h3>Management Controls</h3><small>Signed in as {username} · {accessRole === 'owner' ? 'Owner' : 'Senior Recruiter'}</small></div><button className="btn-pill" onClick={() => void logout()}>Sign out</button></div>
     {(status.ok || status.err) && <div className={status.err ? 'sa-status err' : 'sa-status ok'}>{status.err ?? status.ok}</div>}
 
-    <RivalsSection passkey={passkey} rivals={rivals} run={run} />
-    <GoalsSection passkey={passkey} goals={goals} run={run} />
-    <MissionsSection passkey={passkey} missions={missions} members={members} run={run} />
-    <HofSection passkey={passkey} run={run} />
-    <AlertConfigSection passkey={passkey} config={config} run={run} />
-    <ManualAwardSection passkey={passkey} awards={awards} members={members} run={run} />
-    <NanzIdentityAdmin passkey={passkey} />
-    <PlayerConnectionsSection passkey={passkey} members={members} run={run} />
+    <RecruiterReviewAdmin passkey={passkey} accessRole={accessRole} authRequest={authRequest} />
+    {accessRole === 'owner' && <>
+      <RivalsSection passkey={passkey} rivals={rivals} run={run} />
+      <GoalsSection passkey={passkey} goals={goals} run={run} />
+      <MissionsSection passkey={passkey} missions={missions} members={members} run={run} />
+      <HofSection passkey={passkey} run={run} />
+      <AlertConfigSection passkey={passkey} config={config} run={run} />
+      <ManualAwardSection passkey={passkey} awards={awards} members={members} run={run} />
+      <NanzIdentityAdmin passkey={passkey} />
+      <PlayerConnectionsSection passkey={passkey} members={members} run={run} />
+    </>}
   </div>;
 }
 
