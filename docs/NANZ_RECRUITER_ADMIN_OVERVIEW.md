@@ -32,3 +32,6 @@ Module completion in this overview means the saved module assessment has passed.
 
 
 The overview loads its dashboard payload through the server-only `public.nanz_admin_recruiter_academy_overview()` RPC. The RPC is granted to `service_role` only; the Edge Function checks the staff session and Owner/Senior role before invoking it.
+
+
+The overview SQL RPC returns only the profile fields required by the admin UI; the internal Supabase Auth user UUID is not included in the dashboard payload. The `awaiting_approval` KPI is computed from `exam_passed` profile state, and the 4/4 module KPI includes profiles already in the review/promotion lifecycle.
