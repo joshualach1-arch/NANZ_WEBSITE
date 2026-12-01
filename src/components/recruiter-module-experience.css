@@ -85,3 +85,25 @@
 .na-result-panel p{margin:0;color:#96a6ba;font-size:10px;line-height:1.6}.na-result-panel.is-passed{border-color:rgba(48,209,88,.22);background:rgba(48,209,88,.05)}.na-result-panel.is-passed strong{color:#6ee29a}
 @media(max-width:800px){.na-learning-room .na-room-layout{grid-template-columns:1fr}.na-learning-room .na-chapter-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.na-learning-room .na-chapter-nav-title{grid-column:1/-1}.na-learning-room .na-chapter-nav>button+button{margin-top:0}}
 @media(max-width:560px){.na-learning-room .na-room-heading{padding:21px 19px;flex-direction:column}.na-learning-room .na-room-badge{display:none}.na-learning-room .na-lesson-card{padding:21px 18px}.na-learning-room .na-chapter-nav{grid-template-columns:1fr}.na-learning-room .na-knowledge-gate{align-items:flex-start;flex-wrap:wrap}.na-learning-room .na-knowledge-gate>button{width:100%}.na-learning-room .na-lesson-footer{align-items:stretch;flex-direction:column}.na-learning-room .na-lesson-next{width:100%}.na-quiz-flow{padding:18px}.na-discord-titlebar>small{display:none}.na-quiz-flow-footer{align-items:stretch}.na-quiz-flow-footer .na-primary,.na-quiz-flow-footer .na-secondary{flex:1;justify-content:center}}
+
+/* Centered module briefing window shown before the lesson reader */
+.na-module-intro-screen{max-width:900px;margin:34px auto 55px;position:relative;z-index:1}
+.na-module-intro-screen>.na-back-link{display:inline-flex;margin:0 0 18px;color:#9eacc0;font-size:12px;font-weight:700}
+.na-module-intro-window{position:relative;overflow:hidden;padding:clamp(25px,5vw,48px);border:1px solid rgba(93,177,255,.3);border-radius:24px;background:radial-gradient(ellipse at 100% 0%,rgba(10,132,255,.18),transparent 44%),linear-gradient(145deg,rgba(17,31,49,.99),rgba(8,13,22,.99));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.045)}
+.na-module-intro-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:32px}
+.na-module-intro-number{color:#82caff;font-size:10px;font-weight:900;letter-spacing:1.6px}
+.na-module-intro-time{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(100,190,255,.18);border-radius:999px;background:rgba(10,132,255,.08);color:#9bd7ff;font-size:8px;font-weight:900;letter-spacing:.8px}
+.na-module-intro-icon{width:62px;height:62px;display:grid;place-items:center;margin-bottom:23px;border:1px solid rgba(105,190,255,.25);border-radius:18px;background:linear-gradient(145deg,rgba(10,132,255,.2),rgba(10,132,255,.07));color:#7dceff;box-shadow:0 10px 28px rgba(0,100,210,.13)}
+.na-module-intro-window h2{margin:12px 0 13px;color:#f5f8ff;font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-1.6px}
+.na-module-intro-lead{max-width:760px;margin:0;color:#b1c0d2;font-size:14px;line-height:1.9}
+.na-module-intro-divider{height:1px;margin:27px 0 22px;background:linear-gradient(90deg,rgba(102,184,255,.24),rgba(255,255,255,.06))}
+.na-module-intro-learn>b{color:#79c7ff;font-size:9px;font-weight:900;letter-spacing:1.4px}
+.na-module-intro-learn ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;padding:0;margin:17px 0 0;list-style:none}
+.na-module-intro-learn li{position:relative;padding-left:22px;color:#d1dce9;font-size:12px;line-height:1.7}
+.na-module-intro-learn li:before{content:'✓';position:absolute;left:0;top:0;color:#70caff;font-weight:900}
+.na-module-intro-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,.08)}
+.na-module-intro-footer>div{display:flex;align-items:center;gap:17px;flex-wrap:wrap}
+.na-module-intro-footer>div>span{display:inline-flex;align-items:center;gap:7px;color:#91a8c1;font-size:8px;font-weight:900;letter-spacing:.8px}
+.na-module-intro-footer>div svg{color:#78caff}
+.na-module-intro-footer .na-featured-button{width:auto;min-width:220px}
+@media(max-width:600px){.na-module-intro-window{padding:24px 19px;border-radius:18px}.na-module-intro-top{margin-bottom:25px}.na-module-intro-learn ul{grid-template-columns:1fr;gap:9px}.na-module-intro-footer{align-items:stretch;flex-direction:column}.na-module-intro-footer .na-featured-button{width:100%;min-width:0}.na-module-intro-footer>div{gap:12px}}
