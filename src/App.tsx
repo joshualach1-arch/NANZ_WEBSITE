@@ -194,7 +194,6 @@ function SectionHeader({ kicker, title, accent, trailing }: { kicker: string; ti
 
 function App() {
   const isTrainingRoute = window.location.pathname === '/training' || window.location.pathname.startsWith('/training/');
-  if (isTrainingRoute) return <RecruiterAcademy />;
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -363,6 +362,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  if (isTrainingRoute) return <RecruiterAcademy />;
   return (
     <div className="app">
       <div className="bg-glow bg-glow-1" />
