@@ -123,6 +123,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  const [finalExamIndex,setFinalExamIndex]=useState(0);
  const [finalExamSubmitting,setFinalExamSubmitting]=useState(false);
  const [finalExamStarting,setFinalExamStarting]=useState(false);
+ const [finalExamExpiresAt,setFinalExamExpiresAt]=useState(0);
  const [finalExamResult,setFinalExamResult]=useState<{
   passed:boolean;
   score_points:number;
@@ -144,6 +145,8 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
  useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer)},[]);
  const retryRemaining=(id:string)=>Math.max(0,(retryUntil[id]||0)-clockNow);
  const finalRetryRemaining=Math.max(0,finalRetryUntil-clockNow);
+ const finalExamTimeRemaining=Math.max(0,Math.ceil((finalExamExpiresAt-clockNow)/1000));
+ const formatExamTime=(seconds:number)=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
  const formatRetry=(ms:number)=>{const total=Math.ceil(ms/1000);return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0')};
  useEffect(()=>{let mounted=true;supabase.auth.getSession().then(({data,error})=>{if(!mounted)return;if(error)setAuthError(error.message);setSession(data.session);setAuthLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,nextSession)=>{setSession(nextSession);setAuthLoading(false);setAuthError('')});return()=>{mounted=false;listener.subscription.unsubscribe()}},[]);
  const loadAcademyAccount=async()=>{if(!session)return;setAcademyLoading(true);try{const {data,error}=await supabase.functions.invoke('nanz-recruit-academy',{body:{action:'bootstrap'}});if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Your Academy profile could not be loaded.');setAcademyAccount(data);setRetryUntil(Object.fromEntries(Object.entries(data.retry_after||{}).map(([key,value])=>[key,new Date(value as string).getTime()])));setFinalRetryUntil(data.final_retry_after?new Date(data.final_retry_after).getTime():0);const activeExams=(data.exams||[]).filter((attempt:any)=>!attempt.voided_at);const latestExam=activeExams[activeExams.length-1];if(latestExam){const knowledgeBreakdown=data.latest_exam_breakdown?.knowledge||latestExam.answers?.knowledge||[];const simulationBreakdown=data.latest_exam_breakdown?.simulation||latestExam.answers?.simulation||[];const simulationPoints=Number(latestExam.simulation_points??0);setFinalExamResult({passed:Boolean(latestExam.passed),score_points:Number(latestExam.score_points??0),max_score_points:Number(latestExam.max_score_points??100),required_score_points:Number(latestExam.required_score_points??85),knowledge_points:Number(latestExam.knowledge_points??0),simulation_points:simulationPoints,knowledge_correct:Number(latestExam.correct_count??0),knowledge_total:15,attempt_number:Number(latestExam.attempt_number),ticket_handling_assessment:(data.latest_exam_breakdown?.ticket_handling_assessment||latestExam.answers?.ticket_handling_assessment)==='meets_owner_standard'?'meets_owner_standard':'coaching_needed',ticket_handling_note:String(data.latest_exam_breakdown?.ticket_handling_note||latestExam.answers?.ticket_handling_note||''),knowledge_breakdown:knowledgeBreakdown,simulation_breakdown:simulationBreakdown});}else{setFinalExamResult(null);}setAuthError('')}catch(error:any){setAuthError(error?.message||'Your Academy profile could not be loaded. Please contact a Senior Recruiter.')}finally{setAcademyLoading(false)}};
@@ -175,6 +178,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
     if(data?.retry_after)setFinalRetryUntil(new Date(data.retry_after).getTime());
     if(error||!data||data.error)throw new Error(data?.error||error?.message||'The final examination could not be started.');
     setFinalExamSession(data as FinalExamSession);
+    setFinalExamExpiresAt(Date.now()+(Number(data.expires_in_seconds)||2700)*1000);
     setFinalExamAnswers({});
     setFinalSimulationAnswers({});
     setFinalSimulationSent({});
@@ -233,6 +237,7 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
       simulation_breakdown:data.simulation_breakdown||[]
     });
     setFinalExamSession(null);
+    setFinalExamExpiresAt(0);
     await loadAcademyAccount();
   }catch(error:any){setAuthError(error?.message||'Final examination submission failed. Please try again.')}
   finally{setFinalExamSubmitting(false)}
@@ -390,15 +395,16 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
     <div><span>MAXIMUM SCORE</span><strong>100 <small>PTS</small></strong></div>
     <div><span>PASS REQUIREMENT</span><strong>85 <small>PTS</small></strong></div>
     <div><span>YOUR PROGRESS</span><strong>{finalExamProgress}<small>/20</small></strong></div>
-    <div><span>TIME LIMIT</span><strong>45 <small>MIN</small></strong></div>
+    <div><span>TIME REMAINING</span><strong className={finalExamTimeRemaining<=300?'na-final-time-warning':''}>{formatExamTime(finalExamTimeRemaining)} <small>MIN:SEC</small></strong></div>
    </div>
    {finalExamSession?<>
+    {finalExamTimeRemaining===0&&<div className="na-final-expired-notice"><Clock3 size={15}/> The 45-minute session has expired. Your answers cannot be submitted; start a new exam session.</div>}
     <div className="na-final-progress-row"><div><span>{finalExamIndex<15?'PART I · RECRUITMENT KNOWLEDGE':'PART II · LIVE TICKET SIMULATION'}</span><b>QUESTION {String(finalExamIndex+1).padStart(2,'0')} / 20</b></div><div className="na-final-progress-track"><i style={{width:(finalExamProgress/20*100)+'%'}}/></div></div>
     {finalExamIndex<15?<section className="na-final-knowledge-card">
       <div className="na-final-knowledge-top"><span>KNOWLEDGE ASSESSMENT</span><span>{finalExamIndex+1} OF 15 · 4 POINTS EACH</span></div>
       <div className="na-final-knowledge-body"><div className="na-final-question-number">{String(finalExamIndex+1).padStart(2,'0')}</div><div><div className="na-kicker">DECISION STANDARD</div><h3>{finalExamSession.questions[finalExamIndex]?.q}</h3></div></div>
       <div className="na-final-options">{finalExamSession.questions[finalExamIndex]?.a.map((choice,j)=><button type="button" key={j} className={'na-final-option '+(finalExamAnswers[finalExamIndex]===j?'selected':'')} onClick={()=>setFinalExamAnswers(v=>({...v,[finalExamIndex]:j}))}><span>{String.fromCharCode(65+j)}</span><b>{choice}</b><i>{finalExamAnswers[finalExamIndex]===j?<CheckCircle2 size={17}/>:<ArrowRight size={16}/>}</i></button>)}</div>
-      <div className="na-final-footer"><button type="button" className="na-secondary" disabled={finalExamIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(0,v-1))}>Previous</button><span>Answers are scored only after final submission.</span><button type="button" className="na-featured-button" disabled={finalExamAnswers[finalExamIndex]===undefined} onClick={()=>setFinalExamIndex(v=>v===14?15:Math.min(14,v+1))}>{finalExamIndex===14?'Enter live ticket simulation':'Confirm & continue'} <ArrowRight size={16}/></button></div>
+      <div className="na-final-footer"><button type="button" className="na-secondary" disabled={finalExamIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(0,v-1))}>Previous</button><span>Answers are scored only after final submission.</span><button type="button" className="na-featured-button" disabled={finalExamAnswers[finalExamIndex]===undefined||finalExamTimeRemaining===0} onClick={()=>setFinalExamIndex(v=>v===14?15:Math.min(14,v+1))}>{finalExamIndex===14?'Enter live ticket simulation':'Confirm & continue'} <ArrowRight size={16}/></button></div>
     </section>:<div className="na-final-simulation-layout">
       <aside className="na-case-file">
         <div className="na-case-file-head"><div className="na-case-file-icon"><ClipboardCheck size={19}/></div><div><span>PRIVATE RECRUITMENT CASE FILE</span><b>CASE #NANZ-1842</b></div></div>
@@ -413,8 +419,8 @@ const [finalExamSession,setFinalExamSession]=useState<FinalExamSession|null>(nul
         <div className="na-ticket-messages">{simulationTranscript.map((message:any,index:number)=><div className={'na-ticket-message '+(message.role==='Trainee'?'from-trainee':message.role==='Owner'?'from-owner':'from-applicant')} key={index}><div className="na-ticket-avatar">{message.role==='Trainee'?'Y':message.role==='Owner'?'O':message.name.slice(0,1).toUpperCase()}</div><div className="na-ticket-message-content"><div><b>{message.name}</b><span>{message.role}</span><time>{message.time}</time></div><p>{message.text}</p></div></div>)}</div>
         <div className="na-ticket-compose"><div className="na-ticket-compose-label"><div><span className="na-kicker">STAGE {String(simulationStepIndex+1).padStart(2,'0')} / 05</span><b>{activeSimulationStep?.title}</b></div><span className="na-stage-chip">{activeSimulationStep?.stage}</span></div><p className="na-ticket-prompt">{activeSimulationStep?.prompt}</p>
           <div className="na-ticket-choice-list">{activeSimulationStep?.options.map((option,j)=><button type="button" key={j} className={'na-ticket-choice '+(finalSimulationAnswers[simulationStepIndex]===j?'selected':'')} onClick={()=>chooseSimulationOption(simulationStepIndex,j)}><span className="na-ticket-choice-letter">{String.fromCharCode(65+j)}</span><span><b>{option.label}</b><small>{option.message}</small></span><i>{finalSimulationAnswers[simulationStepIndex]===j?<CheckCircle2 size={17}/>:<ArrowRight size={15}/>}</i></button>)}</div>
-          {finalSimulationSent[simulationStepIndex]?<div className="na-ticket-sent-state"><CheckCircle2 size={16}/> Response sent. The applicant's reply has been added to the conversation.</div>:<button type="button" className="na-ticket-send" disabled={finalSimulationAnswers[simulationStepIndex]===undefined} onClick={sendSimulationResponse}>Send selected reply <ArrowRight size={16}/></button>}
-          {simulationStepIndex===4&&finalSimulationSent[4]&&<div className="na-ticket-final-submit"><div><b>Ticket simulation complete</b><small>Your handover has been recorded. Submit all 20 tasks for a final point assessment.</small></div><button type="button" disabled={!finalKnowledgeComplete||!finalSimulationComplete||finalExamSubmitting} onClick={()=>void submitFinalExam()}>{finalExamSubmitting?'Scoring examination…':'Submit final examination'} <ArrowRight size={16}/></button></div>}
+          {finalSimulationSent[simulationStepIndex]?<div className="na-ticket-sent-state"><CheckCircle2 size={16}/> Response sent. The applicant's reply has been added to the conversation.</div>:<button type="button" className="na-ticket-send" disabled={finalSimulationAnswers[simulationStepIndex]===undefined||finalExamTimeRemaining===0} onClick={sendSimulationResponse}>Send selected reply <ArrowRight size={16}/></button>}
+          {simulationStepIndex===4&&finalSimulationSent[4]&&<div className="na-ticket-final-submit"><div><b>Ticket simulation complete</b><small>Your handover has been recorded. Submit all 20 tasks for a final point assessment.</small></div><button type="button" disabled={!finalKnowledgeComplete||!finalSimulationComplete||finalExamSubmitting||finalExamTimeRemaining===0} onClick={()=>void submitFinalExam()}>{finalExamSubmitting?'Scoring examination…':'Submit final examination'} <ArrowRight size={16}/></button></div>}
           <div className="na-ticket-nav"><button type="button" className="na-secondary" disabled={finalExamIndex===0} onClick={()=>setFinalExamIndex(v=>Math.max(14,v-1))}>{simulationStepIndex===0?'Previous question':'Previous stage'}</button><span>{Object.keys(finalSimulationSent).filter(key=>finalSimulationSent[Number(key)]).length} / 5 responses sent</span>{simulationStepIndex<4&&finalSimulationSent[simulationStepIndex]&&<button type="button" className="na-secondary" onClick={()=>setFinalExamIndex(v=>Math.min(19,v+1))}>Next stage <ArrowRight size={14}/></button>}</div>
         </div>
       </section>
