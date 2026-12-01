@@ -1095,3 +1095,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .na-admin-answer-row span,.na-admin-answer-row small { grid-column:1 / -1; }
   .na-admin-answer-row strong { grid-column:2; grid-row:1; }
 }
+
+.na-admin-module-attempt-detail { padding:5px 0 7px; border-top:1px solid var(--separator); }
+.na-admin-module-answer-details { padding:6px 0 0; }
+.na-admin-module-answer-details summary { cursor:pointer; color:var(--text3); font-size:8px; font-weight:800; }
+.na-admin-module-answer-details > div {
+  display:grid; grid-template-columns:24px minmax(0,1fr) minmax(90px,auto); gap:7px;
+  padding:6px 0; border-top:1px solid var(--separator);
+}
+.na-admin-module-answer-details b { color:var(--text3); font-size:8px; }
+.na-admin-module-answer-details span { color:var(--text2); font-size:8px; line-height:1.45; }
+.na-admin-module-answer-details small { color:var(--text3); font-size:8px; text-align:right; }
