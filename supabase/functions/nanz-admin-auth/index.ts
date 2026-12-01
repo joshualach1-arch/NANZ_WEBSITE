@@ -183,7 +183,24 @@ Deno.serve(async(req)=>{
    const {data:overview,error}=await db.rpc("nanz_admin_recruiter_academy_overview");
    if(error||!overview)return json({error:"academy_overview_load_failed"},500);
 
-   const profiles=overview.profiles||[];
+   const rawProfiles=overview.profiles||[];
+   const profiles=await Promise.all(rawProfiles.map(async(profile:any)=>{
+     let avatarUrl="",displayName="";
+     const authUserId=String(profile.auth_user_id||"");
+     if(authUserId){
+       try{
+         const {data:userData}=await db.auth.admin.getUserById(authUserId);
+         const authUser=userData?.user;
+         const identity=authUser?.identities?.find((item:any)=>item.provider==="discord");
+         avatarUrl=String(authUser?.user_metadata?.avatar_url||authUser?.user_metadata?.picture||identity?.identity_data?.avatar_url||"");
+         displayName=String(authUser?.user_metadata?.global_name||authUser?.user_metadata?.full_name||identity?.identity_data?.global_name||identity?.identity_data?.username||"");
+       }catch(error){
+         console.warn("academy overview avatar lookup failed",profile.discord_user_id,error);
+       }
+     }
+     const {auth_user_id,...safeProfile}=profile;
+     return {...safeProfile,avatar_url:avatarUrl||null,discord_display_name:displayName||null};
+   }));
    const modules=overview.modules||[];
    const moduleAttempts=overview.module_attempts||[];
    const examAttempts=overview.exam_attempts||[];
@@ -204,15 +221,23 @@ Deno.serve(async(req)=>{
      examsByRecruiter.set(key,list);
    }
    const reviewsByExam=new Map<string,any>();
+   const reviewsByRecruiter=new Map<string,any[]>();
    const latestReviewByRecruiter=new Map<string,any>();
    for(const review of reviews){
      if(!reviewsByExam.has(review.exam_attempt_id))reviewsByExam.set(review.exam_attempt_id,review);
+     const reviewList=reviewsByRecruiter.get(review.recruiter_id)||[];
+     reviewList.push(review);
+     reviewsByRecruiter.set(review.recruiter_id,reviewList);
      if(!latestReviewByRecruiter.has(review.recruiter_id))latestReviewByRecruiter.set(review.recruiter_id,review);
    }
 
    const items=profiles.map(profile=>{
      const recruiterAttempts=attemptsByRecruiter.get(profile.id)||[];
-     const recruiterExams=examsByRecruiter.get(profile.id)||[];
+     const recruiterReviews=reviewsByRecruiter.get(profile.id)||[];
+     const recruiterExams=(examsByRecruiter.get(profile.id)||[]).map(attempt=>({
+       ...attempt,
+       review:reviewsByExam.get(attempt.id)||null
+     }));
      const moduleProgress=modules.map(module=>{
        const rows=recruiterAttempts.filter(attempt=>attempt.module_slug===module.slug);
        const latest=rows[0]||null;
@@ -243,6 +268,7 @@ Deno.serve(async(req)=>{
        module_progress:moduleProgress,
        module_attempts:recruiterAttempts,
        exam_attempts:recruiterExams,
+       exam_reviews:recruiterReviews,
        latest_exam:latestExam,
        latest_exam_review:latestExamReview,
        awaiting_approval:pendingReview
