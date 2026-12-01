@@ -433,3 +433,102 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .footer-inner { flex-direction: column; gap: 12px; align-items: flex-start; padding: 20px 16px; }
   .reward-place b { font-size: 48px; }
 }
+
+
+/* ── NANZ Recruiter Academy review dashboard ── */
+.sa-academy-admin { margin-top: 24px; }
+.sa-academy-admin > .sa-section-head { flex-wrap: wrap; }
+.sa-academy-admin > .sa-section-head button { margin-left: auto; }
+.sa-academy-queue-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:16px 0 12px; border-bottom:1px solid var(--separator);
+}
+.sa-academy-queue-heading > div { display:grid; gap:4px; }
+.sa-academy-queue-heading b { color:var(--text); font-size:14px; }
+.sa-academy-queue-heading small { color:var(--text3); font-size:12px; }
+.sa-academy-queue-heading strong {
+  display:grid; place-items:center; width:34px; height:34px; border-radius:11px;
+  background:var(--surface2); color:var(--text); font-size:14px;
+}
+.sa-academy-empty {
+  padding:22px; text-align:center; border:1px dashed var(--separator);
+  border-radius:14px; color:var(--text3); font-size:13px;
+}
+.sa-academy-review-card {
+  margin-top:12px; padding:16px; border:1px solid var(--separator);
+  border-radius:15px; background:var(--surface1); display:grid; gap:14px;
+}
+.sa-academy-review-top {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+}
+.sa-academy-review-top > div { display:grid; gap:4px; min-width:0; }
+.sa-academy-review-top b { color:var(--text); font-size:14px; overflow-wrap:anywhere; }
+.sa-academy-review-top small { color:var(--text3); font-size:11px; }
+.sa-academy-review-state {
+  flex:0 0 auto; padding:6px 9px; border-radius:999px; font-size:9px;
+  letter-spacing:.08em; font-weight:800; background:var(--surface2); color:var(--text2);
+}
+.sa-academy-review-state.approved { color:var(--green); }
+.sa-academy-review-state.rejected { color:var(--red); }
+.sa-academy-review-metrics {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+}
+.sa-academy-review-metrics > div {
+  padding:12px; border:1px solid var(--separator); border-radius:11px;
+  background:var(--surface2); display:grid; gap:4px;
+}
+.sa-academy-review-metrics strong { color:var(--text); font-size:17px; font-variant-numeric:tabular-nums; }
+.sa-academy-review-metrics small { color:var(--text3); font-size:9px; letter-spacing:.07em; font-weight:700; }
+.sa-academy-review-meta {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px;
+  color:var(--text3); font-size:11px;
+}
+.sa-academy-review-meta span { display:inline-flex; align-items:center; gap:5px; }
+.sa-academy-review-decision { padding-top:10px; border-top:1px solid var(--separator); }
+.sa-academy-review-decision p { width:100%; color:var(--text2); margin:0; white-space:pre-wrap; }
+.sa-academy-sync-state { color:var(--blue) !important; font-weight:700; }
+.sa-academy-answer-details { padding-top:10px; border-top:1px solid var(--separator); }
+.sa-academy-answer-details summary { color:var(--text2); cursor:pointer; font-size:12px; font-weight:700; }
+.sa-academy-answer-grid {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin-top:10px;
+}
+.sa-academy-answer-grid span {
+  padding:7px 5px; border-radius:8px; background:var(--surface2);
+  color:var(--text2); text-align:center; font-size:10px; font-weight:700;
+}
+.sa-academy-answer-grid span.correct { color:var(--green); }
+.sa-academy-answer-grid span.incorrect { color:var(--red); }
+.sa-academy-review-actions { display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--separator); }
+.sa-academy-review-actions label { display:grid; gap:7px; color:var(--text2); font-size:11px; font-weight:700; }
+.sa-academy-review-actions textarea {
+  width:100%; min-height:72px; resize:vertical; border:1px solid var(--separator);
+  border-radius:10px; padding:10px 12px; background:var(--surface2);
+  color:var(--text); font:inherit; font-size:12px;
+}
+.sa-academy-review-actions > div { display:flex; flex-wrap:wrap; gap:8px; }
+.sa-academy-history { margin-top:16px; padding-top:14px; border-top:1px solid var(--separator); }
+.sa-academy-history summary { cursor:pointer; color:var(--text2); font-weight:700; font-size:12px; }
+.sa-academy-create-reviewer { margin-top:20px; padding:16px; border:1px solid var(--separator); border-radius:14px; }
+.sa-academy-create-reviewer > p { color:var(--text3); font-size:12px; line-height:1.55; }
+.sa-academy-policy-note {
+  display:flex; align-items:flex-start; gap:9px; margin-top:16px; padding:12px;
+  border-radius:10px; background:var(--surface2); color:var(--text3); font-size:11px; line-height:1.5;
+}
+.sa-academy-policy-note svg { flex:0 0 auto; color:var(--blue); }
+.na-final-question-dots {
+  display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; margin-top:16px;
+}
+.na-final-question-dots button {
+  min-height:30px; border:1px solid var(--separator); border-radius:8px;
+  background:var(--surface2); color:var(--text3); font-size:11px; font-weight:700; cursor:pointer;
+}
+.na-final-question-dots button.answered { color:var(--green); border-color:color-mix(in srgb,var(--green) 35%,transparent); }
+.na-final-question-dots button.active { color:var(--blue); border-color:var(--blue); }
+@media (max-width: 640px) {
+  .sa-academy-review-metrics { grid-template-columns:1fr 1fr 1fr; }
+  .sa-academy-review-metrics strong { font-size:14px; }
+  .sa-academy-answer-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .sa-academy-review-top { flex-direction:column; }
+  .sa-academy-admin > .sa-section-head button { margin-left:0; }
+  .na-final-question-dots { grid-template-columns:repeat(5,minmax(0,1fr)); }
+}
