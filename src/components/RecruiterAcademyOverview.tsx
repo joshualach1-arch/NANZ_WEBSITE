@@ -90,6 +90,8 @@ type AcademyRow = {
   latest_exam: ExamAttempt | null;
   latest_exam_review: {
     id: string;
+    recruiter_id: string;
+    exam_attempt_id: string;
     status: string;
     reviewer_username: string | null;
     reviewer_role: string | null;
