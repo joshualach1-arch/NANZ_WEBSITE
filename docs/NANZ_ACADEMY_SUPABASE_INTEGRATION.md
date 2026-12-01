@@ -104,3 +104,6 @@ The `nanz-admin-auth` function also exposes an Owner/Senior-only `academy_overvi
 
 
 The `academy_overview` admin action calls a service-role-only SQL RPC to aggregate Recruiter profiles, module attempts, Final Exam attempts and review history for the private Admin dashboard.
+
+
+The Recruiter Administration overview is backed by `public.nanz_admin_recruiter_academy_overview()`, granted to `service_role` only. It returns only the profile fields required by the dashboard and calculates the trainee progress/approval KPIs in SQL.
